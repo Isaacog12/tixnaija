@@ -52,7 +52,7 @@ export function renderErrorPage(): string {
         height: 3.5rem;
         border-radius: 9999px;
         background: rgba(234, 88, 12, 0.12);
-        border: 1px solid rgba(234, 88, 12, 0.25);
+        border: 1px solid rgba(163, 230, 53, 0.25);
         display: flex;
         align-items: center;
         justify-content: center;
@@ -60,7 +60,7 @@ export function renderErrorPage(): string {
       .icon {
         width: 1.75rem;
         height: 1.75rem;
-        color: #f97316;
+        color: #A3E635;
       }
       h1 {
         font-size: 1.5rem;
@@ -102,10 +102,10 @@ export function renderErrorPage(): string {
         transform: scale(0.97);
       }
       .btn-primary {
-        background: linear-gradient(135deg, #f97316 0%, #ea580c 100%);
-        color: #ffffff;
+        background: linear-gradient(135deg, #C8F04F 0%, #7FD1C0 100%);
+        color: #14161B;
         border: none;
-        box-shadow: 0 4px 14px rgba(234, 88, 12, 0.35);
+        box-shadow: 0 4px 14px rgba(163, 230, 53, 0.3);
       }
       .btn-primary:hover { opacity: 0.94; }
       .btn-secondary {

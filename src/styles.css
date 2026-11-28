@@ -5,9 +5,11 @@
 @custom-variant dark (&:is(.dark *));
 
 /*
- * TixNaija — Sunset Blaze design system v2.
+ * TixNaija — Graphite / Ice / Lime design system v3.
  * Apple design foundations: translucency, optical type, spring motion, dark/light.
- * Primary ember orange (oklch 0.66 0.22 40) is locked — all other tokens are open.
+ * Palette rule: 60% graphite (surfaces, type, structure), 30% ice (cards, borders,
+ * muted surfaces, secondary chrome), 10% lime (primary actions, focus, accents).
+ * Lime is the signal, never the surface — keep it around a tenth of any view.
  * All colors in oklch. Do NOT hardcode hex classes in components.
  */
 
@@ -58,11 +60,11 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  /* ── Gradients (sunset palette preserved) ────────────────────────────── */
-  --gradient-sunset: linear-gradient(135deg, oklch(0.75 0.18 50) 0%, oklch(0.66 0.22 40) 50%, oklch(0.5 0.24 15) 100%);
-  --gradient-ember: radial-gradient(circle at 20% 20%, oklch(0.85 0.15 85 / 0.25), transparent 60%),
-                    radial-gradient(circle at 80% 90%, oklch(0.66 0.22 40 / 0.25), transparent 55%);
-  --shadow-glow: 0 10px 40px -10px oklch(0.66 0.22 40 / 0.35), inset 0 1px 0 0 oklch(1 0 0 / 0.1);
+  /* ── Gradients & glow ──────────────────────────────────────────────────
+   * Defined per mode in :root / .dark below, so light surfaces get a deep
+   * lime→teal (white text passes) and dark surfaces get bright lime→ice
+   * (graphite text passes). Names are kept for existing utilities.
+   */
 
   /* ── Spring / Motion tokens ──────────────────────────────────────────── */
   /*
@@ -122,8 +124,8 @@
     100% { transform: translateX(100%)  translateY(100%)  rotate(45deg); }
   }
   @keyframes otp-glow-pulse {
-    0%, 100% { box-shadow: 0 0 8px 2px oklch(0.66 0.22 40 / 0.3); }
-    50%      { box-shadow: 0 0 16px 4px oklch(0.66 0.22 40 / 0.55); }
+    0%, 100% { box-shadow: 0 0 8px 2px oklch(0.84 0.20 128 / 0.3); }
+    50%      { box-shadow: 0 0 16px 4px oklch(0.84 0.20 128 / 0.55); }
   }
   @keyframes success-circle-scale {
     0%   { transform: scale(0); opacity: 0; }
@@ -138,55 +140,62 @@
 :root {
   --radius: 0.75rem;
 
-  /* Surfaces */
-  --background:    oklch(0.98 0.008 80);      /* warm ivory */
-  --foreground:    oklch(0.14 0.02  40);      /* near-black warm */
+  /* Surfaces — 30% ice on 60% graphite type */
+  --background:    oklch(0.975 0.008 232);    /* ice white */
+  --foreground:    oklch(0.24 0.012 265);     /* graphite */
 
-  --card:          oklch(1    0     0);
-  --card-foreground: oklch(0.14 0.02 40);
+  --card:          oklch(0.995 0.003 232);
+  --card-foreground: oklch(0.24 0.012 265);
 
   --popover:       oklch(1    0     0);
-  --popover-foreground: oklch(0.14 0.02 40);
+  --popover-foreground: oklch(0.24 0.012 265);
 
-  --primary:       oklch(0.66 0.22  40);      /* 🔒 Locked ember orange */
-  --primary-foreground: oklch(0.14 0.02 40);
+  --primary:       oklch(0.55 0.16 142);      /* lime, deepened for legible text/fills on light */
+  --primary-foreground: oklch(0.99 0.005 232);
 
-  --secondary:     oklch(0.93 0.01  80);      /* warm light gray */
-  --secondary-foreground: oklch(0.25 0.03 40);
+  --secondary:     oklch(0.945 0.018 232);    /* ice */
+  --secondary-foreground: oklch(0.30 0.012 265);
 
-  --muted:         oklch(0.93 0.01  80);
-  --muted-foreground: oklch(0.48 0.03 60);
+  --muted:         oklch(0.945 0.015 232);
+  --muted-foreground: oklch(0.48 0.02 250);
 
-  --accent:        oklch(0.62 0.20  42);      /* deeper ember for light surfaces */
-  --accent-foreground: oklch(0.98 0.008 80);
+  --accent:        oklch(0.90 0.045 228);     /* pale ice for light surfaces */
+  --accent-foreground: oklch(0.24 0.012 265);
 
   --destructive:   oklch(0.58 0.24  25);
-  --destructive-foreground: oklch(0.98 0.008 80);
+  --destructive-foreground: oklch(0.99 0.005 232);
 
-  --border:        oklch(0.88 0.01  80);
-  --input:         oklch(0.94 0.008 80);
-  --ring:          oklch(0.66 0.22  40);
+  --border:        oklch(0.90 0.015 235);
+  --input:         oklch(0.96 0.012 235);
+  --ring:          oklch(0.55 0.16 142);
+
+  /* Brand gradients & glow (light) */
+  --gradient-sunset: linear-gradient(135deg, oklch(0.54 0.155 142) 0%, oklch(0.47 0.115 182) 50%, oklch(0.40 0.09 245) 100%);
+  --gradient-brand-text: linear-gradient(120deg, oklch(0.26 0.012 265) 0%, oklch(0.50 0.145 142) 100%);
+  --gradient-ember: radial-gradient(circle at 20% 20%, oklch(0.87 0.21 128 / 0.20), transparent 60%),
+                    radial-gradient(circle at 80% 90%, oklch(0.78 0.09 230 / 0.22), transparent 55%);
+  --shadow-glow: 0 10px 40px -10px oklch(0.55 0.16 142 / 0.35), inset 0 1px 0 0 oklch(1 0 0 / 0.25);
 
   /* Charts */
-  --chart-1: oklch(0.66 0.22 40);
-  --chart-2: oklch(0.75 0.18 50);
-  --chart-3: oklch(0.55 0.20 15);
-  --chart-4: oklch(0.70 0.17 60);
-  --chart-5: oklch(0.50 0.10 30);
+  --chart-1: oklch(0.55 0.16 142);   /* lime */
+  --chart-2: oklch(0.62 0.09 230);   /* ice blue */
+  --chart-3: oklch(0.32 0.012 265);  /* graphite */
+  --chart-4: oklch(0.68 0.11 168);   /* teal */
+  --chart-5: oklch(0.58 0.02 250);   /* cool grey */
 
   /* Sidebar */
-  --sidebar:          oklch(0.96 0.008 80);
-  --sidebar-foreground: oklch(0.14 0.02 40);
-  --sidebar-primary:  oklch(0.66 0.22 40);
-  --sidebar-primary-foreground: oklch(0.98 0.008 80);
-  --sidebar-accent:   oklch(0.93 0.01 80);
-  --sidebar-accent-foreground: oklch(0.14 0.02 40);
-  --sidebar-border:   oklch(0.88 0.01 80);
-  --sidebar-ring:     oklch(0.66 0.22 40);
+  --sidebar:          oklch(0.955 0.014 232);
+  --sidebar-foreground: oklch(0.24 0.012 265);
+  --sidebar-primary:  oklch(0.55 0.16 142);
+  --sidebar-primary-foreground: oklch(0.99 0.005 232);
+  --sidebar-accent:   oklch(0.90 0.045 228);
+  --sidebar-accent-foreground: oklch(0.24 0.012 265);
+  --sidebar-border:   oklch(0.90 0.015 235);
+  --sidebar-ring:     oklch(0.55 0.16 142);
 
   /* Glass material — light (brighter, very light translucency) */
   --glass-bg:     oklch(1 0 0 / 0.72);
-  --glass-border: oklch(0 0 0 / 0.07);
+  --glass-border: oklch(0.24 0.02 265 / 0.08);
   --glass-blur:   blur(24px) saturate(180%);
   --glass-shadow: 0 4px 24px -4px oklch(0 0 0 / 0.08), 0 1px 0 0 oklch(1 0 0 / 0.7) inset;
 }
@@ -195,54 +204,61 @@
    DARK MODE  (.dark class on <html>, set by the blocking script in __root)
    ══════════════════════════════════════════════════════════════════════════ */
 .dark {
-  /* Surfaces — warm, dark sunset base (unchanged from original) */
-  --background:    oklch(0.14 0.02 40);
-  --foreground:    oklch(0.97 0.02 80);
+  /* Surfaces — graphite base (60%), ice type/surfaces (30%) */
+  --background:    oklch(0.205 0.01 265);
+  --foreground:    oklch(0.96 0.015 230);
 
-  --card:          oklch(0.18 0.03 40);
-  --card-foreground: oklch(0.97 0.02 80);
+  --card:          oklch(0.25 0.012 265);
+  --card-foreground: oklch(0.96 0.015 230);
 
-  --popover:       oklch(0.18 0.03 40);
-  --popover-foreground: oklch(0.97 0.02 80);
+  --popover:       oklch(0.25 0.012 265);
+  --popover-foreground: oklch(0.96 0.015 230);
 
-  --primary:       oklch(0.66 0.22 40);       /* 🔒 Locked ember orange */
-  --primary-foreground: oklch(0.14 0.02 40);
+  --primary:       oklch(0.87 0.21 128);      /* lime */
+  --primary-foreground: oklch(0.22 0.02 265); /* graphite on lime */
 
-  --secondary:     oklch(0.24 0.03 40);
-  --secondary-foreground: oklch(0.97 0.02 80);
+  --secondary:     oklch(0.31 0.014 265);
+  --secondary-foreground: oklch(0.96 0.015 230);
 
-  --muted:         oklch(0.22 0.02 40);
-  --muted-foreground: oklch(0.80 0.03 70);
+  --muted:         oklch(0.29 0.012 265);
+  --muted-foreground: oklch(0.78 0.02 230);
 
-  --accent:        oklch(0.85 0.15 85);       /* warm gold */
-  --accent-foreground: oklch(0.14 0.02 40);
+  --accent:        oklch(0.80 0.09 232);      /* ice */
+  --accent-foreground: oklch(0.22 0.02 265);
 
   --destructive:   oklch(0.60 0.24 25);
-  --destructive-foreground: oklch(0.97 0.02 80);
+  --destructive-foreground: oklch(0.96 0.015 230);
 
-  --border:        oklch(0.25 0.02 40);
-  --input:         oklch(0.20 0.02 40);
-  --ring:          oklch(0.66 0.22 40);
+  --border:        oklch(0.34 0.014 265);
+  --input:         oklch(0.26 0.012 265);
+  --ring:          oklch(0.87 0.21 128);
+
+  /* Brand gradients & glow (dark) */
+  --gradient-sunset: linear-gradient(135deg, oklch(0.88 0.21 128) 0%, oklch(0.85 0.15 168) 50%, oklch(0.82 0.09 228) 100%);
+  --gradient-brand-text: linear-gradient(120deg, oklch(0.96 0.015 230) 0%, oklch(0.88 0.21 128) 100%);
+  --gradient-ember: radial-gradient(circle at 20% 20%, oklch(0.88 0.21 128 / 0.22), transparent 60%),
+                    radial-gradient(circle at 80% 90%, oklch(0.82 0.09 228 / 0.22), transparent 55%);
+  --shadow-glow: 0 10px 40px -10px oklch(0.88 0.21 128 / 0.35), inset 0 1px 0 0 oklch(1 0 0 / 0.10);
 
   /* Charts */
-  --chart-1: oklch(0.66 0.22 40);
-  --chart-2: oklch(0.85 0.15 85);
-  --chart-3: oklch(0.55 0.20 15);
-  --chart-4: oklch(0.70 0.17 60);
-  --chart-5: oklch(0.50 0.10 30);
+  --chart-1: oklch(0.87 0.21 128);   /* lime */
+  --chart-2: oklch(0.80 0.09 232);   /* ice */
+  --chart-3: oklch(0.62 0.14 142);   /* dimmed lime */
+  --chart-4: oklch(0.75 0.11 175);   /* teal */
+  --chart-5: oklch(0.70 0.02 250);   /* cool grey */
 
   /* Sidebar */
-  --sidebar:          oklch(0.16 0.02 40);
-  --sidebar-foreground: oklch(0.97 0.02 80);
-  --sidebar-primary:  oklch(0.66 0.22 40);
-  --sidebar-primary-foreground: oklch(0.14 0.02 40);
-  --sidebar-accent:   oklch(0.22 0.03 40);
-  --sidebar-accent-foreground: oklch(0.97 0.02 80);
-  --sidebar-border:   oklch(0.28 0.03 40);
-  --sidebar-ring:     oklch(0.66 0.22 40);
+  --sidebar:          oklch(0.235 0.011 265);
+  --sidebar-foreground: oklch(0.96 0.015 230);
+  --sidebar-primary:  oklch(0.87 0.21 128);
+  --sidebar-primary-foreground: oklch(0.22 0.02 265);
+  --sidebar-accent:   oklch(0.31 0.014 265);
+  --sidebar-accent-foreground: oklch(0.96 0.015 230);
+  --sidebar-border:   oklch(0.36 0.014 265);
+  --sidebar-ring:     oklch(0.87 0.21 128);
 
-  /* Glass material — dark (deeper, warm-tinted translucency) */
-  --glass-bg:     oklch(0.18 0.03 40 / 0.75);
+  /* Glass material — dark (graphite translucency) */
+  --glass-bg:     oklch(0.25 0.012 265 / 0.75);
   --glass-border: oklch(1 0 0 / 0.07);
   --glass-blur:   blur(24px) saturate(180%);
   --glass-shadow: 0 4px 24px -4px oklch(0 0 0 / 0.45), 0 1px 0 0 oklch(1 0 0 / 0.05) inset;
@@ -372,12 +388,16 @@
    UTILITY CLASSES
    ══════════════════════════════════════════════════════════════════════════ */
 
-/* ── Gradient utilities (preserved) ─────────────────────────────────────── */
+/* ── Gradient utilities ─────────────────────────────────────────────────────
+ * `gradient-sunset` paints surfaces (buttons: pair with text-primary-foreground);
+ * `text-gradient-sunset` paints type and uses its own per-mode gradient so the
+ * wordmark stays readable on both ice-white and graphite.
+ */
 @utility gradient-sunset {
   background-image: var(--gradient-sunset);
 }
 @utility text-gradient-sunset {
-  background-image: var(--gradient-sunset);
+  background-image: var(--gradient-brand-text);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;

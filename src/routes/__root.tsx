@@ -289,7 +289,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
             "Discover concerts, comedy shows, conferences and parties across Nigeria. Buy tickets and get an instant QR code from TixNaija.",
         },
         { name: "author", content: "TixNaija" },
-        { name: "theme-color", content: "#EA580C" },
+        { name: "theme-color", content: "#A3E635" },
         // PWA / mobile-web-app meta
         { name: "mobile-web-app-capable", content: "yes" },
         { name: "apple-mobile-web-app-capable", content: "yes" },
