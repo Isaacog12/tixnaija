@@ -131,6 +131,28 @@ function AdminEscalatedCases() {
             </div>
           ) : (
             <div className="rounded-xl border border-border/60 overflow-hidden">
+              <div className="grid gap-3 p-3 md:hidden">
+                {escalatedCases.map((c: any) => (
+                  <article key={c.id} className="rounded-xl border border-border bg-card p-3">
+                    <div className="flex items-start justify-between gap-2">
+                      <p className="font-mono text-xs font-bold">{c.case_number}</p>
+                      <Badge variant={c.status === "open" ? "default" : "secondary"} className="text-[10px] uppercase">{c.status}</Badge>
+                    </div>
+                    <p className="mt-2 break-words text-sm font-semibold">{c.subject}</p>
+                    <div className="mt-2 flex flex-wrap gap-2">
+                      <Badge variant="outline" className="text-[10px] capitalize">{c.category?.replace(/_/g, " ")}</Badge>
+                      <Badge variant="outline" className={c.contact_verified ? "border-emerald-500/30 text-emerald-400 text-[10px]" : "border-amber-500/40 text-amber-500 text-[10px]"}>{c.contact_verified ? "Verified contact" : "Unverified contact"}</Badge>
+                    </div>
+                    <p className="mt-3 text-xs text-muted-foreground">Escalation reason</p>
+                    <p className="break-words text-xs font-medium text-rose-400">{c.escalated_reason || "—"}</p>
+                    <p className="mt-2 text-[11px] text-muted-foreground">{c.escalated_at ? new Date(c.escalated_at).toLocaleString() : "—"}</p>
+                    <Button asChild size="sm" variant="outline" className="mt-3 h-10 w-full">
+                      <Link to={"/support" as any} search={{ tab: "cases", caseId: c.id } as any}><ExternalLink className="mr-2 h-3.5 w-3.5" />Open Thread</Link>
+                    </Button>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-secondary/30">
@@ -204,6 +226,7 @@ function AdminEscalatedCases() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </div>
           )}
         </CardContent>
