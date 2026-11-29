@@ -221,6 +221,14 @@ serve(async (req) => {
         });
       }
 
+      if (txData.currency !== "NGN" || typeof txData.reference !== "string" || !txData.reference) {
+        console.error("Webhook transaction currency or reference is invalid");
+        return new Response(JSON.stringify({ error: "Invalid transaction details" }), {
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+          status: 400,
+        });
+      }
+
       const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
       const supabaseKey = (Deno.env.get("APP_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
       const supabase = createClient(supabaseUrl, supabaseKey);
@@ -295,6 +303,15 @@ serve(async (req) => {
 
     if (!verifyData.status || verifyData.data.status !== "success") {
       throw new Error("Payment verification failed");
+    }
+
+    if (
+      verifyData.data.reference !== reference ||
+      verifyData.data.currency !== "NGN" ||
+      !Number.isSafeInteger(verifyData.data.amount) ||
+      verifyData.data.amount <= 0
+    ) {
+      throw new Error("Paystack returned invalid transaction details");
     }
 
     const metadata = verifyData.data.metadata;
