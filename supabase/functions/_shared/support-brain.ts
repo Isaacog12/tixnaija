@@ -972,7 +972,8 @@ const CLASSIFIER_PATTERNS = {
   botSmallTalk:
     /\b(?:are you (?:a )?(?:robot|bot|human|ai|real)|who (?:made|built|created|owns) you|what are you|what(?:'s| is) your name|wetin be your name|wetin you dey chop|what (?:do|dey) you (?:eat|chop)|do you sleep|are you single|how old are you|how are you|how(?:'s| is) your day|you good|you dey okay|are you okay|what is up|whats up)\b/i,
   greetingOnly: /^(?:hi+|hello+|hey+|yo|sup|good (?:morning|afternoon|evening|day)|how far|how you dey|how una dey|wetin dey|what(?:'s| is) up|whats up|how are you|hope you(?:re| are) (?:well|fine))\b/i,
-  jokeRequest: /\b(?:tell me (?:a )?joke|make me laugh|say something funny|crack a joke|knock knock|got any jokes)\b/i,
+  jokeRequest: /\b(?:tell me (?:a )?joke|make me laugh|say something funny|crack a joke|knock knock|got any jokes)\b|^(?:why did .{3,}|what do you call .{3,}|a .{2,} walks into .{3,})/i,
+  sarcasm: /\b(?:yeah right|sure buddy|as if|nice one|brilliant|great another|fantastic another)\b/i,
   thanksOnly: /^(?:thanks|thank you|thank u|thx|well done|appreciate\w*)\b/i,
   bye: /^(?:bye|goodbye|good night|good nite|see you|later|ciao)\b/i,
   insult:
@@ -993,8 +994,7 @@ function repeatedWord(text: string): boolean {
  * external model, API key, or third-party processing of customer messages.
  */
 export function conversationalReply(message: string): string | null {
-  const raw = String(message ?? "").trim();
-  const text = normalise(raw);
+  const text = normalise(message);
   if (!text) return null;
   const variants = (items: string[]) => {
     const seed = Array.from(text).reduce((sum, char) => sum + char.charCodeAt(0), 0);
@@ -1017,6 +1017,12 @@ export function conversationalReply(message: string): string | null {
   }
   if (/^(?:tell me (?:a )?joke|make me laugh|say something funny|crack a joke|got any jokes|knock knock)$/.test(text)) {
     return "Why did the ticket go to the party early? It didn't want to miss its entry! 😄";
+  }
+  if (/^(?:why did .{3,}|what do you call .{3,}|a .{2,} walks into .{3,})/.test(text)) {
+    return "😂 Okay, I see you came with jokes! Got another one? And if you need help with TixNaija, I'm right here.";
+  }
+  if (/^(?:yeah right|sure buddy|as if|nice one|brilliant|great another|fantastic another)$/.test(text)) {
+    return "I sense a little sarcasm there 😄 — fair enough. Is there something you'd like me to help fix?";
   }
   if (/^(?:lol+|lmao|lmfao|rofl|haha+|hehe+|😂+|🤣+|na wa o)$/.test(text) || /^(?:you are funny|youre funny|you funny|you too much|you get mouth)$/.test(text)) {
     return variants([
@@ -1125,6 +1131,10 @@ export function classifyMessage(
   if (CLASSIFIER_PATTERNS.jokeRequest.test(raw)) {
     playful += 3;
     signals.push("joke or humour request");
+  }
+  if (CLASSIFIER_PATTERNS.sarcasm.test(raw)) {
+    playful += 2;
+    signals.push("light sarcasm");
   }
   if (CLASSIFIER_PATTERNS.greetingOnly.test(text)) {
     playful += 3;
