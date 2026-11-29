@@ -157,6 +157,20 @@ function AdminAuditLogsViewer() {
             </div>
           ) : (
             <div className="rounded-xl border border-border/60 overflow-hidden">
+              <div className="grid gap-3 p-3 md:hidden">
+                {filteredLogs.map((l: any) => (
+                  <article key={l.id} className="rounded-xl border border-border bg-card p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <Badge variant="outline" className="font-mono text-[10px] uppercase">{l.action}</Badge>
+                      <span className="text-[11px] text-muted-foreground">{new Date(l.created_at).toLocaleString()}</span>
+                    </div>
+                    <p className="mt-3 break-all text-xs font-medium">{l.actor_email || "system_service"}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{l.target_type || "Unknown target"} · <span className="font-mono">{l.target_id || "—"}</span></p>
+                    <Button size="sm" variant="outline" onClick={() => setSelectedLog(l)} className="mt-3 h-9 w-full"><FileCode className="mr-2 h-3.5 w-3.5" />View payload</Button>
+                  </article>
+                ))}
+              </div>
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-secondary/30">
@@ -203,6 +217,7 @@ function AdminAuditLogsViewer() {
                   ))}
                 </TableBody>
               </Table>
+              </div>
             </div>
           )}
         </CardContent>
