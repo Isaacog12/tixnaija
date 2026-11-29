@@ -212,6 +212,29 @@ function AdminEmailChangesQueue() {
             </div>
           ) : (
             <div className="rounded-xl border border-border/60 overflow-hidden">
+              <div className="grid gap-3 p-3 md:hidden">
+                {pendingRequests.map((r: any) => {
+                  const isSelf = currentUserId && r.requested_by === currentUserId;
+                  return (
+                    <article key={r.id} className="rounded-xl border border-border bg-card p-3">
+                      <p className="font-semibold text-sm">{r.orders?.events?.title || "Event"}</p>
+                      <p className="mt-1 font-mono text-[11px] text-muted-foreground">Ref: {r.orders?.payment_reference || r.order_id?.slice(0, 8)}</p>
+                      <div className="mt-3 grid gap-2 text-xs">
+                        <div><p className="text-muted-foreground">Current email</p><p className="break-all font-mono text-rose-400">{r.old_email}</p></div>
+                        <div><p className="text-muted-foreground">Requested email</p><p className="break-all font-mono font-semibold text-emerald-400">{r.new_email}</p></div>
+                        <div><p className="text-muted-foreground">Staff justification</p><p className="break-words">{r.reason || "—"}</p></div>
+                        <p className="text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</p>
+                      </div>
+                      {isSelf && <Badge variant="outline" className="mt-2 border-amber-500/30 text-amber-400">Self-Requested</Badge>}
+                      <div className="mt-3 flex gap-2 border-t border-border pt-3">
+                        <Button size="sm" variant="outline" onClick={() => { setSelectedReq(r); setConfirmAction("reject"); }} className="h-10 flex-1 border-destructive/30 text-destructive">Reject</Button>
+                        <Button size="sm" onClick={() => { setSelectedReq(r); setConfirmAction("approve"); }} className="h-10 flex-1 bg-emerald-600 text-white hover:bg-emerald-500">Approve</Button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+              <div className="hidden md:block">
               <Table>
                 <TableHeader>
                   <TableRow className="bg-secondary/30">
@@ -283,6 +306,7 @@ function AdminEmailChangesQueue() {
                   })}
                 </TableBody>
               </Table>
+              </div>
             </div>
           )}
         </CardContent>
