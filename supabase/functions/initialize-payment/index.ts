@@ -115,7 +115,7 @@ serve(async (req) => {
     // Fetch organizer's subaccount code
     const { data: eventData, error: eventError } = await supabase
       .from("events")
-      .select("organizer_id, start_datetime, end_datetime, status")
+      .select("organizer_id, start_datetime, end_datetime, status, admin_cancelled")
       .eq("id", eventId)
       .single();
 
@@ -123,12 +123,8 @@ serve(async (req) => {
       throw new Error("Event not found");
     }
 
-    if (eventData.status === "cancelled") {
-      throw new Error("This event has been cancelled. Tickets are no longer available.");
-    }
-
-    if (eventData.status === "completed") {
-      throw new Error("This event has ended. Tickets are no longer available for purchase.");
+    if (eventData.status !== "published" || eventData.admin_cancelled) {
+      throw new Error("This event is not available for ticket purchases.");
     }
 
     const start = new Date(eventData.start_datetime);
@@ -152,43 +148,87 @@ serve(async (req) => {
     const tickets = metadata?.tickets;
     const promoCodeId = metadata?.promoCodeId;
 
-    if (!tickets || !Array.isArray(tickets) || tickets.length === 0) {
-      throw new Error("Ticket type missing");
+    if (!Array.isArray(tickets) || tickets.length === 0) {
+      throw new Error("Select at least one ticket.");
     }
 
     let finalTotalKobo = 0;
+    const requestedByType = new Map<string, number>();
 
     for (const item of tickets) {
-      if (!item.ticketTypeId || !item.count) continue;
-      const { data: ticketType, error: ttError } = await supabase
-        .from("ticket_types")
-        .select("price_kobo")
-        .eq("id", item.ticketTypeId)
-        .single();
+      const ticketTypeId = typeof item?.ticketTypeId === "string" ? item.ticketTypeId : "";
+      const quantity = Number(item?.count);
 
-      if (ttError || !ticketType) throw new Error("Ticket type not found");
-      finalTotalKobo += ticketType.price_kobo * item.count;
+      if (!ticketTypeId || !Number.isSafeInteger(quantity) || quantity <= 0) {
+        throw new Error("Invalid ticket selection. Each ticket quantity must be a positive whole number.");
+      }
+
+      requestedByType.set(ticketTypeId, (requestedByType.get(ticketTypeId) ?? 0) + quantity);
+    }
+
+    for (const [ticketTypeId, quantity] of requestedByType) {
+      const { data: ticketType, error: ticketTypeError } = await supabase
+        .from("ticket_types")
+        .select("event_id, price_kobo, quantity_available, quantity_sold, max_per_order, sales_start_at, sales_end_at")
+        .eq("id", ticketTypeId)
+        .maybeSingle();
+
+      if (ticketTypeError || !ticketType) {
+        throw new Error("One of the selected ticket types could not be found.");
+      }
+      if (ticketType.event_id !== eventId) {
+        throw new Error("A selected ticket type does not belong to this event.");
+      }
+      if (!Number.isSafeInteger(ticketType.price_kobo) || ticketType.price_kobo < 0) {
+        throw new Error("This ticket has an invalid price. Please contact the organizer.");
+      }
+      if (quantity > ticketType.max_per_order) {
+        throw new Error(`You can purchase at most ${ticketType.max_per_order} of this ticket per order.`);
+      }
+      if (ticketType.quantity_available - ticketType.quantity_sold < quantity) {
+        throw new Error("There are not enough tickets available for your selection.");
+      }
+
+      const now = Date.now();
+      if (ticketType.sales_start_at && new Date(ticketType.sales_start_at).getTime() > now) {
+        throw new Error("Ticket sales have not started yet.");
+      }
+      if (ticketType.sales_end_at && new Date(ticketType.sales_end_at).getTime() <= now) {
+        throw new Error("Ticket sales for this ticket type have ended.");
+      }
+
+      finalTotalKobo += ticketType.price_kobo * quantity;
+      if (!Number.isSafeInteger(finalTotalKobo)) {
+        throw new Error("The ticket total is invalid. Please contact the organizer.");
+      }
+    }
+
+    if (finalTotalKobo <= 0) {
+      throw new Error("This order is free. Please use the free ticket checkout.");
     }
 
     if (promoCodeId) {
-       const { data: promo } = await supabase
-         .from("promo_codes")
-         .select("discount_type, discount_value, active, expires_at, max_uses, times_used")
-         .eq("id", promoCodeId)
-         .single();
-       if (
-         promo && 
-         promo.active && 
-         (!promo.expires_at || new Date(promo.expires_at) > new Date()) && 
-         (!promo.max_uses || promo.times_used < promo.max_uses)
-       ) {
-          if (promo.discount_type === "percent") {
-            const disc = Math.round((finalTotalKobo * promo.discount_value) / 100);
-            finalTotalKobo = Math.max(0, finalTotalKobo - disc);
-          } else {
-            finalTotalKobo = Math.max(0, finalTotalKobo - promo.discount_value);
-          }
-       }
+      const { data: promo, error: promoError } = await supabase
+        .from("promo_codes")
+        .select("event_id, discount_type, discount_value, active, expires_at, max_uses, times_used")
+        .eq("id", promoCodeId)
+        .eq("event_id", eventId)
+        .maybeSingle();
+
+      if (promoError || !promo || !promo.active ||
+          (promo.expires_at && new Date(promo.expires_at).getTime() <= Date.now()) ||
+          (promo.max_uses !== null && promo.times_used >= promo.max_uses)) {
+        throw new Error("This promo code is invalid, expired, or fully claimed.");
+      }
+
+      const discount = promo.discount_type === "percent"
+        ? Math.floor((finalTotalKobo * promo.discount_value) / 100)
+        : promo.discount_value;
+      finalTotalKobo = Math.max(0, finalTotalKobo - discount);
+    }
+
+    if (finalTotalKobo <= 0) {
+      throw new Error("This order is free after the discount. Please use the free ticket checkout.");
     }
 
     const payload: any = {
