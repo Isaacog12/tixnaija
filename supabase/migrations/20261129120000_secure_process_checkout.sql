@@ -272,6 +272,11 @@ $$;
       RAISE EXCEPTION 'Not enough tickets available for %', v_ticket_type.name;
     END IF;
 
+    IF v_computed_subtotal::numeric
+       + (v_ticket_type.price_kobo::numeric * v_count) > 2147483647 THEN
+      RAISE EXCEPTION 'Order total is too large';
+    END IF;
+
     v_computed_subtotal := v_computed_subtotal + (v_ticket_type.price_kobo * v_count);
   END LOOP;
 
