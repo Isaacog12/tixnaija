@@ -287,7 +287,7 @@ function SupportPortal() {
   return (
     <div className="min-h-screen bg-background text-foreground">
       {/* Desktop Sidebar Navigation */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/60 bg-card/40 p-4 md:flex">
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/60 bg-card/40 p-4 lg:flex">
         {/*
           The nav scrolls independently and the session footer stays pinned.
           With `justify-between` the two blocks shared one non-scrolling column,
@@ -350,12 +350,12 @@ function SupportPortal() {
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col md:pl-64">
+      <div className="flex min-h-screen flex-col lg:pl-64">
         {/* Top bar: where you are, one search, and the mobile menu. */}
-        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur md:px-8">
+        <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur lg:px-8">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
             <SheetTrigger asChild>
-              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl md:hidden">
+              <Button variant="ghost" size="icon" className="h-9 w-9 rounded-xl lg:hidden">
                 <Menu className="h-5 w-5" />
                 <span className="sr-only">Open navigation</span>
               </Button>
@@ -401,7 +401,7 @@ function SupportPortal() {
             Both were rendering at `lg` and up, bound to the same state, so
             desktop showed two identical fields side by side.
           */}
-          <div className="relative w-40 sm:w-64 md:hidden">
+          <div className="relative min-w-0 flex-1 sm:w-64 sm:flex-none lg:hidden">
             <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
             <Input
               value={search}
