@@ -20,26 +20,30 @@ async function fetchMyEvents() {
   const userId = userData.user?.id;
   if (!userId) throw new Error("Not signed in");
 
-  const { data: profile } = (await supabase
+  const { data: profile, error: profileError } = await supabase
     .from("profiles")
     .select("is_organizer, is_admin, full_name, paystack_subaccount_code")
     .eq("id", userId)
-    .maybeSingle()) as { data: any };
+    .maybeSingle();
+  if (profileError) throw profileError;
 
-  const { data: roleRows } = (await supabase
+  const { data: roleRows, error: rolesError } = await supabase
     .from("user_roles")
     .select("role")
-    .eq("user_id", userId)) as { data: any[] | null };
+    .eq("user_id", userId);
+  if (rolesError) throw rolesError;
   const userRoles = (roleRows ?? []).map((r: any) => r.role);
   const isAdmin = userRoles.includes("admin");
   const isCustomerCare = userRoles.includes("customer_care");
 
-  const { data: latestApp } = (await supabase
+  const { data: latestApp, error: applicationError } = await supabase
     .from("organizer_applications")
     .select("status, admin_note, created_at")
+    .eq("user_id", userId)
     .order("created_at", { ascending: false })
     .limit(1)
-    .maybeSingle()) as { data: any };
+    .maybeSingle();
+  if (applicationError) throw applicationError;
 
   const { data: events, error } = (await supabase
     .from("events")
@@ -52,16 +56,18 @@ async function fetchMyEvents() {
   const eventIds = (events ?? []).map((e: any) => e.id);
   let statsByEvent: Record<string, { sold: number; revenueKobo: number }> = {};
   if (eventIds.length) {
-    const { data: types } = (await supabase
+    const { data: types, error: typesError } = await supabase
       .from("ticket_types")
       .select("event_id, quantity_sold")
-      .in("event_id", eventIds)) as { data: any[] | null };
-      
-    const { data: orders } = (await supabase
+      .in("event_id", eventIds);
+    if (typesError) throw typesError;
+
+    const { data: orders, error: ordersError } = await supabase
       .from("orders")
       .select("event_id, total_kobo")
       .in("event_id", eventIds)
-      .eq("status", "paid")) as { data: any[] | null };
+      .eq("status", "paid");
+    if (ordersError) throw ordersError;
 
     for (const t of types ?? []) {
       const s = statsByEvent[t.event_id] ?? { sold: 0, revenueKobo: 0 };
