@@ -20,7 +20,7 @@ const corsHeaders = {
 
 function getCorsHeaders(req) {
   const origin = req?.headers?.get("origin") || "";
-  const isAllowed = allowedOrigins.includes(origin) || origin.endsWith(".vercel.app");
+  const isAllowed = allowedOrigins.includes(origin);
   return {
     ...corsHeaders,
     "Access-Control-Allow-Origin": isAllowed ? origin : "https://tixnaija.vercel.app",
@@ -88,7 +88,17 @@ serve(async (req) => {
     // would let anyone rotate past this rate limit.
     const ip = clientIp(req);
 
-    await supabase.from("rate_limit_log").insert({ ip_address: ip, endpoint: "initialize_payment" });
+    const { error: rateLimitInsertError } = await supabase
+      .from("rate_limit_log")
+      .insert({ ip_address: ip, endpoint: "initialize_payment" });
+
+    if (rateLimitInsertError) {
+      console.error("Payment initialization rate-limit write failed:", rateLimitInsertError);
+      return new Response(JSON.stringify({ error: "Could not initialize payment right now. Please try again." }), {
+        status: 503,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
 
     const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
     const { count, error: countError } = await supabase
@@ -99,8 +109,11 @@ serve(async (req) => {
       .gte("created_at", fiveMinsAgo);
 
     if (countError) {
-      console.error("Rate limit check error:", countError);
-    } else if (count !== null && count > 10) {
+      console.error("Payment initialization rate-limit read failed:", countError);
+      return new Response(JSON.stringify({ error: "Could not initialize payment right now. Please try again." }), {
+        status: 503,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });    } else if (count !== null && count > 10) {
       return new Response(JSON.stringify({ error: "Too many attempts, please wait a moment and try again" }), {
         status: 429,
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" }
