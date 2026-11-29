@@ -7,7 +7,7 @@ const readRepoFile = (path: string) =>
 describe("production hardening regressions", () => {
   it("keeps paid checkout behind the trusted service role", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129120000_secure_process_checkout.sql",
+      "supabase/migrations/20261129082309_secure_checkout_validation_and_exact_payment.sql",
     );
 
     expect(sql).toContain("REVOKE ALL ON FUNCTION public.process_checkout");
@@ -18,7 +18,7 @@ describe("production hardening regressions", () => {
 
   it("validates event ownership, ticket quantity, sale window, and inventory in SQL", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129120000_secure_process_checkout.sql",
+      "supabase/migrations/20261129082309_secure_checkout_validation_and_exact_payment.sql",
     );
 
     expect(sql).toContain("v_event.status <> 'published' OR v_event.admin_cancelled");
@@ -32,7 +32,7 @@ describe("production hardening regressions", () => {
 
   it("disables the legacy self-service organizer privilege grant", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129140000_disable_self_organizer_grant.sql",
+      "supabase/migrations/20261129082211_secure_organizer_policy_and_role_grant.sql",
     );
 
     expect(sql).toContain("REVOKE ALL ON FUNCTION public.set_organizer_status(boolean)");
@@ -41,7 +41,7 @@ describe("production hardening regressions", () => {
 
   it("requires the current organizer policy and makes acceptance immutable", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129130000_enforce_current_organizer_policy.sql",
+      "supabase/migrations/20261129082211_secure_organizer_policy_and_role_grant.sql",
     );
 
     expect(sql).toContain("NEW.policy_version IS DISTINCT FROM '2026-11-29'");
@@ -65,7 +65,7 @@ describe("production hardening regressions", () => {
 
   it("prevents profile inserts from setting privileged roles or payout credentials", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129160000_restrict_profile_insert_columns.sql",
+      "supabase/migrations/20261129082948_restrict_profile_insert_columns.sql",
     );
 
     expect(sql).toContain("REVOKE INSERT ON public.profiles FROM authenticated");
@@ -76,7 +76,7 @@ describe("production hardening regressions", () => {
 
   it("prevents direct browser edits to payout destination fields", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129150000_secure_payout_profile_fields.sql",
+      "supabase/migrations/20261129082946_restrict_direct_profile_payout_updates.sql",
     );
 
     expect(sql).toContain("REVOKE UPDATE (bank_name, bank_account_number, bank_account_name)");
@@ -96,7 +96,7 @@ describe("production hardening regressions", () => {
 
   it("restricts privileged admin RPCs and disables the legacy guest ticket lookup", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129180000_restrict_privileged_and_legacy_rpc_access.sql",
+      "supabase/migrations/20261129082648_restrict_privileged_and_legacy_rpc_access.sql",
     );
 
     expect(sql).toContain("REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon");
@@ -107,7 +107,7 @@ describe("production hardening regressions", () => {
 
   it("removes direct API execution from the waitlist trigger function", () => {
     const sql = readRepoFile(
-      "supabase/migrations/20261129170000_revoke_direct_waitlist_trigger_rpc.sql",
+      "supabase/migrations/20261129082849_revoke_direct_waitlist_trigger_rpc.sql",
     );
 
     expect(sql).toContain("REVOKE ALL ON FUNCTION public.trigger_waitlist_notification()");
