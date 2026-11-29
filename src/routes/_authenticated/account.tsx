@@ -150,6 +150,8 @@ const applicationSchema = z.object({
     .min(30, "Please write at least 30 characters about your plans"),
 });
 
+const ORGANIZER_POLICY_VERSION = "2026-11-29";
+
 const changePasswordSchema = z.object({
   newPassword: z.string().min(6, "At least 6 characters").max(72),
   confirmPassword: z.string(),
@@ -1561,6 +1563,7 @@ function ApplicationForm({
   const [photoFile, setPhotoFile] = useState<File | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [policyAccepted, setPolicyAccepted] = useState(false);
 
   function handlePhoto(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -1579,6 +1582,10 @@ function ApplicationForm({
     }
     if (!photoFile) {
       toast.error("Please upload a photo of yourself holding your government ID");
+      return;
+    }
+    if (!policyAccepted) {
+      toast.error("Please read and accept the Organizer Policy before applying");
       return;
     }
 
@@ -1609,6 +1616,8 @@ function ApplicationForm({
           reason: parsed.data.reason,
           id_photo_url: path,
           status: "pending",
+          policy_accepted_at: new Date().toISOString(),
+          policy_version: ORGANIZER_POLICY_VERSION,
         } as any);
       if (insertError) throw insertError;
 
@@ -1635,6 +1644,115 @@ function ApplicationForm({
           and will reach out within 3 business days.
         </p>
       </div>
+
+      <section
+        aria-labelledby="organizer-policy-heading"
+        className="rounded-xl border border-primary/20 bg-primary/[0.03] p-4 sm:p-5"
+      >
+        <div className="mb-3">
+          <p className="text-xs font-semibold uppercase tracking-[0.16em] text-primary">
+            Required reading
+          </p>
+          <h4 id="organizer-policy-heading" className="mt-1 text-lg font-semibold text-foreground">
+            TixNaija Organizer Policy
+          </h4>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Version {ORGANIZER_POLICY_VERSION}. Read these rules before submitting your application.
+          </p>
+        </div>
+
+        <div
+          tabIndex={0}
+          aria-label="Organizer policy"
+          className="max-h-72 space-y-4 overflow-y-auto rounded-lg border border-border bg-background p-4 text-sm leading-relaxed text-muted-foreground"
+        >
+          <div>
+            <h5 className="font-semibold text-foreground">1. Digital tickets only — no physical tickets</h5>
+            <p className="mt-1">
+              TixNaija is a digital ticketing platform. Organizers must not create, print, sell, distribute, or accept separate paper, plastic, wristband, or other physical tickets as substitutes for tickets issued through TixNaija. Admission must be validated using the attendee's valid TixNaija QR ticket through the platform's check-in tools. Do not advertise an event as offering a physical ticket.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">2. Accurate event information</h5>
+            <p className="mt-1">
+              Provide truthful and complete event names, descriptions, dates, times, venues, age limits, ticket quantities, prices, and entry conditions. Keep listings updated and promptly correct mistakes. Do not use misleading images, false claims, or undisclosed restrictions.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">3. Legitimate events and authority</h5>
+            <p className="mt-1">
+              Only list events you are organizing or are expressly authorized to represent. Obtain all permissions, venue approvals, licences, and safety clearances required for your event. You must be able to demonstrate your authority if TixNaija requests it.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">4. Ticket sales and QR security</h5>
+            <p className="mt-1">
+              All tickets advertised or sold through TixNaija must be created and issued by the platform. Do not forge, duplicate, alter, resell deceptively, share private check-in access, manipulate ticket counts, or attempt to bypass payment or ticket validation. Never admit an attendee using a QR code that has already been checked in or is otherwise invalid.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">5. Pricing, fees, and payments</h5>
+            <p className="mt-1">
+              Set clear and honest ticket prices and disclose any event charges or conditions before purchase. Do not collect off-platform payments for tickets that are listed as available on TixNaija or direct buyers away from the platform to avoid applicable fees or controls. Platform fees and payment processing deductions apply as displayed in the organizer dashboard and applicable platform terms.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">6. Event delivery and attendee treatment</h5>
+            <p className="mt-1">
+              Deliver the event substantially as advertised, respect valid tickets, manage capacity responsibly, and treat attendees fairly. Arrange suitable entry staff and equipment to scan QR tickets. Do not discriminate unlawfully, harass attendees, or impose surprise requirements at the entrance.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">7. Cancellations, postponements, and refunds</h5>
+            <p className="mt-1">
+              Notify TixNaija and ticket holders promptly if an event is cancelled, postponed, moved, or materially changed. Cooperate with attendee support and honour refund obligations under the published TixNaija Refund Policy and applicable law. Do not ignore refund requests or make promises you cannot fulfil.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">8. Attendee data and privacy</h5>
+            <p className="mt-1">
+              Use attendee information only for legitimate event delivery and communication. Keep it secure, limit access to people who need it, and do not sell, publish, spam, or share attendee details with unrelated third parties. Delete or stop using data when it is no longer needed, subject to applicable legal obligations.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">9. Prohibited events and conduct</h5>
+            <p className="mt-1">
+              Do not list fake, unlawful, fraudulent, dangerous, or misleading events; impersonate another organizer; upload content you do not have rights to use; manipulate sales or reviews; or use TixNaija for money laundering, scams, or other illegal activity. TixNaija may request evidence or further verification.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">10. Account security and staff access</h5>
+            <p className="mt-1">
+              Keep your login details private, use only trusted devices, and promptly report suspected account compromise. You are responsible for actions taken by staff or agents you authorize. Give staff only the access they need and remove access when they no longer work with you.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">11. Monitoring and enforcement</h5>
+            <p className="mt-1">
+              TixNaija may review listings, request supporting documents, investigate complaints, pause ticket sales, remove events, withhold access to platform features, or suspend or terminate organizer access where there is a suspected policy breach, fraud, safety risk, or legal requirement. Serious matters may be referred to relevant authorities.
+            </p>
+          </div>
+          <div>
+            <h5 className="font-semibold text-foreground">12. Policy updates</h5>
+            <p className="mt-1">
+              TixNaija may update this policy. Material changes may require organizers to review and accept the latest version before continuing to use organizer features. This policy supplements the TixNaija Terms of Service, Privacy Policy, and Refund Policy; it does not replace them.
+            </p>
+          </div>
+        </div>
+
+        <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm text-foreground">
+          <input
+            type="checkbox"
+            checked={policyAccepted}
+            onChange={(event) => setPolicyAccepted(event.target.checked)}
+            required
+            className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+          />
+          <span>
+            I have read and agree to the TixNaija Organizer Policy. I understand that TixNaija does not permit physical tickets and that all admission tickets must be issued and validated digitally through TixNaija.
+          </span>
+        </label>
+      </section>
 
       <div className="grid gap-5 sm:grid-cols-2">
         <Field label="Full name *">
@@ -1737,7 +1855,7 @@ function ApplicationForm({
         <Button type="button" variant="outline" onClick={onCancel} disabled={submitting}>
           Cancel
         </Button>
-        <Button type="submit" disabled={submitting}>
+        <Button type="submit" disabled={submitting || !policyAccepted}>
           {submitting ? (
             <>
               <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Submitting…
