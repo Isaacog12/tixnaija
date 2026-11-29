@@ -136,14 +136,12 @@ serve(async (req) => {
       }
 
       // Setup Subaccount
-      const { bank_code, account_number, bank_name } = body;
+      const { bank_code, account_number } = body;
       if (
         typeof bank_code !== "string" ||
         !/^[a-zA-Z0-9_-]{2,20}$/.test(bank_code) ||
         typeof account_number !== "string" ||
-        !/^\d{10}$/.test(account_number) ||
-        typeof bank_name !== "string" ||
-        !bank_name.trim()
+        !/^\d{10}$/.test(account_number)
       ) {
         throw new Error("Valid bank and account details are required");
       }
@@ -184,17 +182,26 @@ serve(async (req) => {
         throw new Error(data.message || "Failed to create subaccount");
       }
 
+      if (
+        typeof data.data.subaccount_code !== "string" ||
+        !data.data.account_name ||
+        !data.data.account_number ||
+        !data.data.settlement_bank
+      ) {
+        throw new Error("Paystack returned incomplete payout account details");
+      }
       const subaccount_code = data.data.subaccount_code;
 
-      // Update Supabase profile using service role to bypass column-level grants
+      // Persist only the account details returned by Paystack after its
+      // server-side account resolution and successful subaccount creation.
       const { error: profileError } = await supabaseAdmin
         .from("profiles")
         .update({
           paystack_subaccount_code: subaccount_code,
           subaccount_created_at: new Date().toISOString(),
-          bank_name: String(data.data.settlement_bank || bank_name).trim(),
-          bank_account_number: String(data.data.account_number || account_number),
-          bank_account_name: String(data.data.account_name || verifiedAccountName).trim(),
+          bank_name: String(data.data.settlement_bank).trim(),
+          bank_account_number: String(data.data.account_number),
+          bank_account_name: String(data.data.account_name).trim(),
         })
         .eq("id", userId);
 
