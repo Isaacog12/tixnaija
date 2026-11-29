@@ -20,7 +20,7 @@ const corsHeaders = {
 
 function getCorsHeaders(req) {
   const origin = req?.headers?.get("origin") || "";
-  const isAllowed = allowedOrigins.includes(origin) || origin.endsWith(".vercel.app");
+  const isAllowed = allowedOrigins.includes(origin);
   return {
     ...corsHeaders,
     "Access-Control-Allow-Origin": isAllowed ? origin : "https://tixnaija.vercel.app",
@@ -105,6 +105,16 @@ async function processVerifiedPayment(
     .maybeSingle();
 
   if (existingOrder) {
+    // A webhook and browser verification can arrive at nearly the same time.
+    // The delivery ledger makes this safe to retry without sending duplicates.
+    const { error: existingEmailError } = await supabase.functions.invoke(
+      "send-ticket-confirmation",
+      { body: { orderId: existingOrder.id, ifUndelivered: true } },
+    );
+    if (existingEmailError) {
+      console.error("Existing order ticket email retry failed:", existingEmailError);
+    }
+
     return {
       order_id: existingOrder.id,
       already_existed: true,
@@ -137,6 +147,34 @@ async function processVerifiedPayment(
   );
 
   if (checkoutError) {
+    // A simultaneous webhook/browser request may win the unique
+    // payment_reference insert. Resolve that race by returning the order
+    // already created for this verified transaction.
+    if (checkoutError.code === "23505") {
+      const { data: racedOrder, error: racedOrderError } = await supabase
+        .from("orders")
+        .select("id, is_gift, buyer_email, recipient_email")
+        .eq("payment_reference", reference)
+        .maybeSingle();
+
+      if (!racedOrderError && racedOrder) {
+        const { error: retryEmailError } = await supabase.functions.invoke(
+          "send-ticket-confirmation",
+          { body: { orderId: racedOrder.id, ifUndelivered: true } },
+        );
+        if (retryEmailError) {
+          console.error("Raced order ticket email retry failed:", retryEmailError);
+        }
+        return {
+          order_id: racedOrder.id,
+          already_existed: true,
+          is_gift: Boolean(racedOrder.is_gift),
+          buyer_email: racedOrder.buyer_email,
+          recipient_email: racedOrder.recipient_email || racedOrder.buyer_email,
+        };
+      }
+    }
+
     console.error("Supabase checkout error:", checkoutError);
     throw new Error(`Database error: ${checkoutError.message}`);
   }
@@ -221,6 +259,20 @@ serve(async (req) => {
         });
       }
 
+      if (
+        txData.currency !== "NGN" ||
+        typeof txData.reference !== "string" ||
+        !txData.reference ||
+        !Number.isSafeInteger(txData.amount) ||
+        txData.amount <= 0
+      ) {
+        console.error("Webhook transaction currency or reference is invalid");
+        return new Response(JSON.stringify({ error: "Invalid transaction details" }), {
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+          status: 400,
+        });
+      }
+
       const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
       const supabaseKey = (Deno.env.get("APP_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
       const supabase = createClient(supabaseUrl, supabaseKey);
@@ -285,7 +337,7 @@ serve(async (req) => {
 
     // Verify with Paystack API
     const verifyRes = await fetch(
-      `https://api.paystack.co/transaction/verify/${reference}`,
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
       {
         method: "GET",
         headers: { Authorization: `Bearer ${paystackSecret}` },
@@ -295,6 +347,15 @@ serve(async (req) => {
 
     if (!verifyData.status || verifyData.data.status !== "success") {
       throw new Error("Payment verification failed");
+    }
+
+    if (
+      verifyData.data.reference !== reference ||
+      verifyData.data.currency !== "NGN" ||
+      !Number.isSafeInteger(verifyData.data.amount) ||
+      verifyData.data.amount <= 0
+    ) {
+      throw new Error("Paystack returned invalid transaction details");
     }
 
     const metadata = verifyData.data.metadata;

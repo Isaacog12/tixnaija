@@ -246,6 +246,10 @@ function NewEventPage() {
       return;
     }
     setBusy(true);
+    let uploadedCoverPath: string | null = null;
+    let insertedEventIds: string[] = [];
+    let createdSeriesId: string | null = null;
+    let creationCompleted = false;
     try {
       const { data: userData } = await supabase.auth.getUser();
       const currentUserId = userData.user?.id;
@@ -259,6 +263,7 @@ function NewEventPage() {
           .from("event-covers")
           .upload(path, coverFile, { cacheControl: "3600", upsert: false });
         if (upErr) throw new Error(`Failed to upload cover: ${upErr.message}`);
+        uploadedCoverPath = path;
         const { data: pub } = supabase.storage.from("event-covers").getPublicUrl(path);
         coverUrl = pub.publicUrl;
       }
@@ -272,6 +277,7 @@ function NewEventPage() {
         });
         if (sErr) throw new Error(`Failed to create series: ${sErr.message}`);
         seriesId = sId;
+        createdSeriesId = sId;
       }
 
       const numOccurrences = form.is_recurring ? Number(form.recurrence_count) : 1;
@@ -347,6 +353,7 @@ function NewEventPage() {
         .select("id");
       if (evErr || !insertedEvents)
         throw new Error(`Database error: ${evErr?.message || "Failed to create events"}`);
+      insertedEventIds = insertedEvents.map((event) => event.id);
 
       const allTickets = [];
       for (const ev of insertedEvents) {
@@ -366,10 +373,46 @@ function NewEventPage() {
 
       const { error: ttErr } = await supabase.from("ticket_types").insert(allTickets);
       if (ttErr) throw new Error(`Ticket error: ${ttErr.message}`);
+      creationCompleted = true;
+      insertedEventIds = [];
 
       toast.success(publish ? "Event published successfully" : "Event saved as draft");
       navigate({ to: "/dashboard" });
     } catch (err: any) {
+      // Event rows and ticket tiers are inserted in separate requests. If the
+      // second request fails, remove the newly-created events so no orphaned
+      // drafts remain visible on the organizer dashboard.
+      let cleanupSucceeded = true;
+      if (!creationCompleted && insertedEventIds.length > 0) {
+        const { error: eventCleanupError } = await supabase
+          .from("events")
+          .delete()
+          .in("id", insertedEventIds);
+        if (eventCleanupError) {
+          cleanupSucceeded = false;
+          console.error("Failed to clean up incomplete event creation:", eventCleanupError);
+        }
+      }
+
+      if (cleanupSucceeded && uploadedCoverPath) {
+        const { error: coverCleanupError } = await supabase.storage
+          .from("event-covers")
+          .remove([uploadedCoverPath]);
+        if (coverCleanupError) {
+          console.error("Failed to clean up unused event cover:", coverCleanupError);
+        }
+      }
+
+      if (!creationCompleted && createdSeriesId) {
+        const { error: seriesCleanupError } = await supabase
+          .from("event_series")
+          .delete()
+          .eq("id", createdSeriesId);
+        if (seriesCleanupError) {
+          console.error("Failed to clean up incomplete event series:", seriesCleanupError);
+        }
+      }
+
       toast.error(err.message || "Failed to create event");
     } finally {
       setBusy(false);

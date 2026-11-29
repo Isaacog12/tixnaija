@@ -3,6 +3,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 // @ts-ignore
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { deliverOrderTickets, fetchOrderForDelivery } from "../_shared/ticket-delivery.ts";
+import { clientIp } from "../_shared/client-ip.ts";
 
 const allowedOrigins = [
   "https://www.tixnaija.name.ng",
@@ -20,7 +21,7 @@ const corsHeaders = {
 
 function getCorsHeaders(req: Request) {
   const origin = req?.headers?.get("origin") || "";
-  const isAllowed = allowedOrigins.includes(origin) || origin.endsWith(".vercel.app");
+  const isAllowed = allowedOrigins.includes(origin);
   return {
     ...corsHeaders,
     "Access-Control-Allow-Origin": isAllowed ? origin : "https://www.tixnaija.name.ng",
@@ -108,23 +109,39 @@ serve(async (req: Request) => {
     // Rate limit resend requests (max 5 per 10 minutes per order)
     if (!isServiceRole) {
       const tenMinutesAgo = new Date(Date.now() - 10 * 60 * 1000).toISOString();
-      const { count } = await supabase
+      const { count, error: rateLimitReadError } = await supabase
         .from("rate_limit_log")
         .select("*", { count: "exact", head: true })
         .eq("endpoint", `resend_order_${order.id}`)
         .gte("created_at", tenMinutesAgo);
 
-      if (count && count >= 5) {
+      if (rateLimitReadError) {
+        console.error("Ticket email rate-limit read failed:", rateLimitReadError);
+        return new Response(
+          JSON.stringify({ error: "Could not send ticket email right now. Please try again." }),
+          { headers: getCorsHeaders(req), status: 503 }
+        );
+      }
+
+      if (count !== null && count >= 5) {
         return new Response(
           JSON.stringify({ error: "Too many email requests for this order. Please wait a few minutes." }),
           { headers: getCorsHeaders(req), status: 429 }
         );
       }
 
-      await supabase.from("rate_limit_log").insert({
-        ip_address: req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown",
+      const { error: rateLimitWriteError } = await supabase.from("rate_limit_log").insert({
+        ip_address: clientIp(req),
         endpoint: `resend_order_${order.id}`,
       });
+
+      if (rateLimitWriteError) {
+        console.error("Ticket email rate-limit write failed:", rateLimitWriteError);
+        return new Response(
+          JSON.stringify({ error: "Could not send ticket email right now. Please try again." }),
+          { headers: getCorsHeaders(req), status: 503 }
+        );
+      }
     }
 
     // Delivery runs in this isolate, so the count below is what actually left.
