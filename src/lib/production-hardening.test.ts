@@ -63,6 +63,15 @@ describe("production hardening regressions", () => {
     expect(source).toContain("const response = await fetch(\"https://api.paystack.co/transaction/initialize\"");
   });
 
+  it("prevents direct browser edits to payout destination fields", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129150000_secure_payout_profile_fields.sql",
+    );
+
+    expect(sql).toContain("REVOKE UPDATE (bank_name, bank_account_number, bank_account_name)");
+    expect(sql).toContain("has_column_privilege");
+  });
+
   it("checks the verified Paystack reference, currency, and amount", () => {
     const source = readRepoFile(
       "supabase/functions/verify-payment/index.ts",
