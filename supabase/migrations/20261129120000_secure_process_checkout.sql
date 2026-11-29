@@ -225,20 +225,25 @@ $$;
     RAISE EXCEPTION 'A ticket type can only appear once per order';
   END IF;
 
-  -- Lock each selected ticket type row while checking inventory. This keeps
-  -- concurrent checkouts from overselling the same remaining quantity.
-  FOR v_item IN SELECT * FROM jsonb_array_elements(p_tickets)
+  -- Lock selected ticket types in a stable UUID order. This keeps
+  -- concurrent checkouts from overselling inventory and avoids deadlocks
+  -- caused by buyers selecting the same tiers in different orders.
+  FOR v_ticket_type IN
+    SELECT tt.*
+    FROM public.ticket_types AS tt
+    WHERE tt.id IN (
+      SELECT (value->>'ticketTypeId')::uuid
+      FROM jsonb_array_elements(p_tickets)
+    )
+    ORDER BY tt.id
+    FOR UPDATE OF tt
   LOOP
-    v_ticket_type_id := (v_item->>'ticketTypeId')::uuid;
-    v_count := (v_item->>'count')::integer;
+    SELECT (value->>'count')::integer
+    INTO v_count
+    FROM jsonb_array_elements(p_tickets)
+    WHERE (value->>'ticketTypeId')::uuid = v_ticket_type.id;
 
-    SELECT *
-    INTO v_ticket_type
-    FROM public.ticket_types
-    WHERE id = v_ticket_type_id
-    FOR UPDATE;
-
-    IF NOT FOUND THEN
+    IF v_ticket_type.id IS NULL THEN
       RAISE EXCEPTION 'Ticket type % not found', v_ticket_type_id;
     END IF;
 
