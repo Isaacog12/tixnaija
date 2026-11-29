@@ -1,5 +1,6 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
+import { clientIp } from "../_shared/client-ip.ts";
 
 const allowedOrigins = [
   "https://tixnaija.vercel.app",
@@ -18,7 +19,7 @@ const corsHeaders = {
 
 function getCorsHeaders(req: any) {
   const origin = req?.headers?.get("origin") || "";
-  const isAllowed = allowedOrigins.includes(origin) || origin.endsWith(".vercel.app");
+  const isAllowed = allowedOrigins.includes(origin);
   return {
     ...corsHeaders,
     "Access-Control-Allow-Origin": isAllowed ? origin : "https://tixnaija.vercel.app",
@@ -40,9 +41,21 @@ serve(async (req) => {
     const serviceRoleKey = (Deno.env.get("APP_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")) ?? "";
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
     
-    // Rate Limiting Check
-    const ip = req.headers.get("cf-connecting-ip") || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-    await supabaseAdmin.from("rate_limit_log").insert({ ip_address: ip, endpoint: "connect_payout_account" });
+    // Rate limit by the gateway-appended client IP and fail closed if
+    // the limiter cannot reliably enforce the cap.
+    const ip = clientIp(req);
+    const { error: rateLimitInsertError } = await supabaseAdmin
+      .from("rate_limit_log")
+      .insert({ ip_address: ip, endpoint: "connect_payout_account" });
+
+    if (rateLimitInsertError) {
+      console.error("Payout rate-limit write failed:", rateLimitInsertError);
+      return new Response(JSON.stringify({ error: "Could not process this request right now. Please try again." }), {
+        status: 503,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
+
     const fiveMinsAgo = new Date(Date.now() - 5 * 60 * 1000).toISOString();
     const { count, error: countError } = await supabaseAdmin
       .from("rate_limit_log")
@@ -52,11 +65,17 @@ serve(async (req) => {
       .gte("created_at", fiveMinsAgo);
 
     if (countError) {
-      console.error("Rate limit check error:", countError);
-    } else if (count !== null && count > 20) {
+      console.error("Payout rate-limit read failed:", countError);
+      return new Response(JSON.stringify({ error: "Could not process this request right now. Please try again." }), {
+        status: 503,
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+      });
+    }
+
+    if (count !== null && count > 20) {
       return new Response(JSON.stringify({ error: "Too many attempts, please wait a moment and try again" }), {
         status: 429,
-        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" }
+        headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
       });
     }
 
