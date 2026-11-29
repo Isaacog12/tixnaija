@@ -123,4 +123,14 @@ describe("production hardening regressions", () => {
     expect(initialize).toContain("allowedOrigins.includes(origin)");
     expect(verify).toContain("allowedOrigins.includes(origin)");
   });
+
+  it("only exposes organizer profiles that are both approved and public", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129083858_restrict_public_organizer_profile_visibility.sql",
+    );
+
+    expect(sql).toContain("p.is_public IS TRUE");
+    expect(sql).toContain("r.role = 'organizer'::public.app_role");
+    expect(sql).not.toContain("p.organizer_slug IS NOT NULL OR");
+  });
 });
