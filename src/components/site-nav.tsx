@@ -137,7 +137,7 @@ export function SiteNav() {
         </Link>
 
         {/* ── Desktop navigation ────────────────────────────────────────── */}
-        <nav aria-label="Primary" className="hidden items-center gap-7 xl:flex">
+        <nav aria-label="Primary" className="hidden items-center gap-5 lg:flex xl:gap-7">
           {links.map((link) => (
             <Link
               key={link.to}
@@ -305,7 +305,7 @@ export function SiteNav() {
                         )}
 
                         {/* Nav Links (hidden on desktop where they are visible in top bar) */}
-                        <div className="xl:hidden">
+                        <div className="lg:hidden">
                           {user && <DropdownMenuSeparator className="mx-2 bg-border/60" />}
                           {links
                             .filter((link) => link.name !== "Dashboard")
