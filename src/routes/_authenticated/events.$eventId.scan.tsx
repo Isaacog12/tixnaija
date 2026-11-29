@@ -182,7 +182,7 @@ function ScannerPage() {
   };
 
   return (
-    <div className="fixed inset-0 bg-black text-white overflow-hidden flex flex-col w-full h-full">
+    <div className="fixed inset-0 h-dvh w-full overflow-hidden bg-black text-white">
       {/* Immersive Camera Layer */}
       <div className="absolute inset-0 z-0 bg-black">
         <Scanner 
@@ -214,7 +214,7 @@ function ScannerPage() {
       </div>
 
       {/* Floating Translucent Header */}
-      <div className="relative z-10 pt-safe px-4 pb-4 max-w-full">
+      <div className="relative z-10 px-4 pb-4 pt-[max(1rem,env(safe-area-inset-top))] max-w-full">
         <div className="mt-4 flex items-center justify-between bg-black/40 backdrop-blur-2xl rounded-full p-2 pr-6 border border-white/10 shadow-2xl overflow-hidden">
           <Button 
             variant="ghost" 
@@ -241,7 +241,7 @@ function ScannerPage() {
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: "100%", opacity: 0, transition: { type: "spring", bounce: 0, duration: 0.3 } }}
             transition={{ type: "spring", bounce: 0, duration: 0.4 }}
-            className="absolute bottom-0 left-0 right-0 z-50 p-3 sm:p-4"
+            className="absolute inset-x-0 bottom-0 z-50 max-h-[65dvh] overflow-y-auto p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4"
           >
             <div className={`p-6 sm:p-8 rounded-[2rem] shadow-2xl backdrop-blur-2xl saturate-[1.5] flex flex-col items-center text-center ${getStatusColor(scanResult.status)}`}>
               

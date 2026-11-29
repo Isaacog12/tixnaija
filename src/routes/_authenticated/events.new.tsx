@@ -532,14 +532,14 @@ function NewEventPage() {
       </div>
 
       {/* Stepper */}
-      <div className="mb-12 flex items-center w-full max-w-2xl mx-auto px-4">
+      <div className="mb-14 flex w-full max-w-2xl mx-auto items-start px-1 sm:items-center sm:px-4">
         {STEPS.map((label, idx) => {
           const stepNum = idx + 1;
           const isActive = stepNum === step;
           const isPast = stepNum < step;
           const isLast = idx === STEPS.length - 1;
           return (
-            <div key={label} className={`flex items-center ${isLast ? "" : "flex-1"}`}>
+            <div key={label} className={`flex min-w-0 items-center ${isLast ? "" : "flex-1"}`}>
               <div className="flex flex-col items-center gap-2 relative">
                 <div
                   className={`flex h-10 w-10 items-center justify-center rounded-full border-2 font-bold transition-all duration-500 ${isActive ? "border-primary bg-primary text-primary-foreground shadow-glow scale-110" : isPast ? "border-primary bg-primary/20 text-primary" : "border-border bg-card text-muted-foreground"}`}
@@ -547,14 +547,14 @@ function NewEventPage() {
                   {isPast ? <Check className="h-5 w-5" /> : stepNum}
                 </div>
                 <span
-                  className={`absolute -bottom-6 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.15em] transition-colors duration-300 ${isActive ? "text-primary" : isPast ? "text-foreground" : "text-muted-foreground/60"}`}
+                  className={`absolute top-11 max-w-[4.5rem] text-center text-[8px] font-bold uppercase leading-tight tracking-[0.08em] transition-colors duration-300 sm:top-auto sm:-bottom-6 sm:max-w-none sm:whitespace-nowrap sm:text-[10px] sm:tracking-[0.15em] ${isActive ? "text-primary" : isPast ? "text-foreground" : "text-muted-foreground/60"}`}
                 >
                   {label}
                 </span>
               </div>
               {!isLast && (
                 <div
-                  className={`h-[2px] flex-1 mx-2 sm:mx-4 rounded-full transition-colors duration-500 ${isPast ? "bg-primary/50" : "bg-border"}`}
+                  className={`h-[2px] min-w-2 flex-1 mx-1 sm:mx-4 rounded-full transition-colors duration-500 ${isPast ? "bg-primary/50" : "bg-border"}`}
                 />
               )}
             </div>
