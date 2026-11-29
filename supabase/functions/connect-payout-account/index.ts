@@ -136,9 +136,18 @@ serve(async (req) => {
       }
 
       // Setup Subaccount
-      const { bank_code, account_number, business_name } = body;
-      if (!bank_code || !account_number || !business_name) {
-        throw new Error("Missing required fields");
+      const { bank_code, account_number, bank_name, business_name } = body;
+      if (
+        typeof bank_code !== "string" ||
+        !/^[a-zA-Z0-9_-]{2,20}$/.test(bank_code) ||
+        typeof account_number !== "string" ||
+        !/^\d{10}$/.test(account_number) ||
+        typeof bank_name !== "string" ||
+        !bank_name.trim() ||
+        typeof business_name !== "string" ||
+        !business_name.trim()
+      ) {
+        throw new Error("Valid bank and account details are required");
       }
 
       // Create Paystack Subaccount
@@ -169,6 +178,9 @@ serve(async (req) => {
         .update({
           paystack_subaccount_code: subaccount_code,
           subaccount_created_at: new Date().toISOString(),
+          bank_name: bank_name.trim(),
+          bank_account_number: account_number,
+          bank_account_name: business_name.trim(),
         })
         .eq("id", userId);
 
