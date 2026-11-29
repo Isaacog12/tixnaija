@@ -192,9 +192,9 @@ serve(async (req) => {
         .update({
           paystack_subaccount_code: subaccount_code,
           subaccount_created_at: new Date().toISOString(),
-          bank_name: bank_name.trim(),
-          bank_account_number: account_number,
-          bank_account_name: verifiedAccountName,
+          bank_name: String(data.data.settlement_bank || bank_name).trim(),
+          bank_account_number: String(data.data.account_number || account_number),
+          bank_account_name: String(data.data.account_name || verifiedAccountName).trim(),
         })
         .eq("id", userId);
 
