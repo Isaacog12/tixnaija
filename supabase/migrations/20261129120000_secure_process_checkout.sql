@@ -38,6 +38,7 @@ DECLARE
   
   v_actual_recipient_email text;
   v_actual_recipient_name text;
+  v_locked_ticket_type_count integer := 0;
 BEGIN
   -- 1. Get event info
   SELECT * INTO v_event FROM public.events WHERE id = p_event_id;
@@ -243,9 +244,7 @@ $$;
     FROM jsonb_array_elements(p_tickets)
     WHERE (value->>'ticketTypeId')::uuid = v_ticket_type.id;
 
-    IF v_ticket_type.id IS NULL THEN
-      RAISE EXCEPTION 'Ticket type % not found', v_ticket_type_id;
-    END IF;
+    v_locked_ticket_type_count := v_locked_ticket_type_count + 1;
 
     IF v_ticket_type.event_id <> p_event_id THEN
       RAISE EXCEPTION 'Ticket type does not belong to this event';
@@ -272,6 +271,10 @@ $$;
 
     v_computed_subtotal := v_computed_subtotal + (v_ticket_type.price_kobo * v_count);
   END LOOP;
+
+  IF v_locked_ticket_type_count <> jsonb_array_length(p_tickets) THEN
+    RAISE EXCEPTION 'One or more selected ticket types could not be found';
+  END IF;
 
   -- 3. Process promo code if provided
   IF p_promo_code_id is not null THEN
@@ -302,8 +305,8 @@ $$;
   v_computed_total := v_computed_subtotal - v_computed_discount;
 
   -- 4. Verify payment amounts match
-  IF p_amount_paid < v_computed_total THEN
-    RAISE EXCEPTION 'Payment mismatch: expected at least %, got %', v_computed_total, p_amount_paid;
+  IF p_amount_paid IS NULL OR p_amount_paid <> v_computed_total THEN
+    RAISE EXCEPTION 'Payment mismatch: expected exactly %, got %', v_computed_total, p_amount_paid;
   END IF;
 
   -- Validate promoter link if provided
