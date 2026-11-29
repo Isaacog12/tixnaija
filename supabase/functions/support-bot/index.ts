@@ -4,6 +4,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import {
   classifyMessage,
+  conversationalReply,
   closestEventTitle,
   containsSensitiveData,
   detectIntent,
@@ -828,7 +829,7 @@ serve(async (req: Request) => {
     // complaint should be clarified by the customer rather than guessed at.
     if (classification.kind === "PLAYFUL") {
       return reply({
-        reply: classification.abusive ? ABUSIVE_REPLY : PLAYFUL_REPLY,
+        reply: classification.abusive ? ABUSIVE_REPLY : (conversationalReply(message) ?? PLAYFUL_REPLY),
         escalated: false,
         classification: "playful",
         context: contextSlug || undefined,
@@ -1321,6 +1322,19 @@ serve(async (req: Request) => {
     };
 
     const runEscalation = async (lead: string, successText?: string) => {
+      // A case is never created just because the assistant decided a person is
+      // needed. Ask for explicit customer consent first; the existing client
+      // confirmation buttons resubmit the original message with confirmCase=true.
+      if (confirmCase !== true) {
+        return reply({
+          reply: "I think a member of our support team should handle this so you get the right help. Would you like me to open a support case?",
+          confirmPrompt: true,
+          escalated: false,
+          classification: "confirm",
+          context: contextSlug || undefined,
+        });
+      }
+
       const caller = await getCaller();
       // The event the customer was just looking at counts as the referenced one
       // even when their message did not name it again.
