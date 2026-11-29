@@ -20,6 +20,18 @@ import {
   DialogFooter,
 } from "@/components/ui/dialog";
 
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await fetchPage(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
 export const Route = createFileRoute("/_authenticated/events/$eventId/attendees")({
   beforeLoad: async ({ params: { eventId } }) => {
     const { data: { session } } = await supabase.auth.getSession();
@@ -82,27 +94,27 @@ function AttendeesPage() {
   const { data: tickets, isLoading: ticketsLoading } = useQuery({
     queryKey: ["event-tickets", eventId],
     queryFn: async () => {
-      const { data, error } = await supabase
-        .from("tickets")
-        .select(`
-          *,
-          order_items!inner (
-            quantity,
-            ticket_types ( name ),
-            orders!inner (
-              id,
-              event_id,
-              buyer_email,
-              buyer_name,
-              checkout_answers
+      return fetchAllRows((from, to) =>
+        supabase
+          .from("tickets")
+          .select(`
+            *,
+            order_items!inner (
+              quantity,
+              ticket_types ( name ),
+              orders!inner (
+                id,
+                event_id,
+                buyer_email,
+                buyer_name,
+                checkout_answers
+              )
             )
-          )
-        `)
-        .eq("order_items.orders.event_id", eventId)
-        .order("created_at", { ascending: false });
-
-      if (error) throw error;
-      return data;
+          `)
+          .eq("order_items.orders.event_id", eventId)
+          .order("created_at", { ascending: false })
+          .range(from, to),
+      );
     },
   });
 
