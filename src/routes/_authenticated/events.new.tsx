@@ -532,7 +532,7 @@ function NewEventPage() {
       </div>
 
       {/* Stepper */}
-      <div className="mb-12 flex items-center w-full max-w-2xl mx-auto px-4">
+      <div className="mb-14 flex w-full max-w-2xl mx-auto items-start px-1 sm:items-center sm:px-4">
         {STEPS.map((label, idx) => {
           const stepNum = idx + 1;
           const isActive = stepNum === step;
@@ -547,14 +547,14 @@ function NewEventPage() {
                   {isPast ? <Check className="h-5 w-5" /> : stepNum}
                 </div>
                 <span
-                  className={`absolute -bottom-6 whitespace-nowrap text-[10px] font-bold uppercase tracking-[0.15em] transition-colors duration-300 ${isActive ? "text-primary" : isPast ? "text-foreground" : "text-muted-foreground/60"}`}
+                  className={`absolute top-11 max-w-[4.5rem] text-center text-[8px] font-bold uppercase leading-tight tracking-[0.08em] transition-colors duration-300 sm:top-auto sm:-bottom-6 sm:max-w-none sm:whitespace-nowrap sm:text-[10px] sm:tracking-[0.15em] ${isActive ? "text-primary" : isPast ? "text-foreground" : "text-muted-foreground/60"}`}
                 >
                   {label}
                 </span>
               </div>
               {!isLast && (
                 <div
-                  className={`h-[2px] flex-1 mx-2 sm:mx-4 rounded-full transition-colors duration-500 ${isPast ? "bg-primary/50" : "bg-border"}`}
+                  className={`h-[2px] min-w-2 flex-1 mx-1 sm:mx-4 rounded-full transition-colors duration-500 ${isPast ? "bg-primary/50" : "bg-border"}`}
                 />
               )}
             </div>
