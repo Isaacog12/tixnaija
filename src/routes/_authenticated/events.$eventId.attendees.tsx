@@ -234,6 +234,7 @@ function AttendeesPage() {
             </p>
           </div>
         ) : (
+          <>
           <div className="grid gap-3 md:hidden">
             {filteredTickets.map((t: any) => {
               const name = t.attendee_name || t.order_items.orders.buyer_name || "Unknown";
@@ -368,6 +369,7 @@ function AttendeesPage() {
               </table>
             </div>
           </div>
+          </>
         )}
       </div>
 
