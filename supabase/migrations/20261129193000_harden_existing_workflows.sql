@@ -136,7 +136,11 @@ BEGIN
     RAISE EXCEPTION 'Ticket not found';
   END IF;
 
-  IF v_organizer_id <> auth.uid() THEN
+  IF v_organizer_id <> auth.uid()
+     AND NOT EXISTS (
+       SELECT 1 FROM public.user_roles
+       WHERE user_id = auth.uid() AND role = 'admin'
+     ) THEN
     RAISE EXCEPTION 'Not authorized to modify this ticket';
   END IF;
 
@@ -377,5 +381,82 @@ BEGIN
       admin_cancelled = false,
       organizer_note = COALESCE(p_note, 'Platform admin has restored this event.')
   WHERE id = p_event_id;
+END;
+$function$;
+
+ 
+-- The attendee page is also available to platform admins; allow the same
+-- administrative role in the RPC rather than failing after the page guard.
+CREATE OR REPLACE FUNCTION public.update_ticket_attendee(
+  p_ticket_id uuid,
+  p_attendee_name text,
+  p_attendee_email text
+)
+RETURNS boolean
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO 'public', 'pg_temp'
+AS $function$
+DECLARE
+  v_order_user_id uuid;
+  v_order_id uuid;
+  v_old_attendee_email text;
+  v_event_id uuid;
+  v_organizer_id uuid;
+  v_ticket_status public.ticket_status;
+  v_new_email text := lower(trim(coalesce(p_attendee_email, '')));
+  v_email_changed boolean;
+BEGIN
+  IF auth.uid() IS NULL THEN
+    RAISE EXCEPTION 'Not authenticated';
+  END IF;
+
+  SELECT o.user_id, o.id, t.attendee_email, o.event_id, e.organizer_id, t.status
+  INTO v_order_user_id, v_order_id, v_old_attendee_email, v_event_id, v_organizer_id, v_ticket_status
+  FROM public.tickets t
+  JOIN public.order_items oi ON oi.id = t.order_item_id
+  JOIN public.orders o ON o.id = oi.order_id
+  JOIN public.events e ON e.id = o.event_id
+  WHERE t.id = p_ticket_id
+  FOR UPDATE OF t;
+
+  IF NOT FOUND THEN
+    RAISE EXCEPTION 'Ticket not found';
+  END IF;
+
+  IF v_order_user_id IS DISTINCT FROM auth.uid()
+     AND v_organizer_id IS DISTINCT FROM auth.uid()
+     AND NOT EXISTS (
+       SELECT 1 FROM public.user_roles
+       WHERE user_id = auth.uid() AND role = 'admin'
+     ) THEN
+    RAISE EXCEPTION 'Not authorized to modify this ticket';
+  END IF;
+
+  IF v_ticket_status <> 'valid' THEN
+    RAISE EXCEPTION 'Only valid tickets can be edited';
+  END IF;
+
+  v_email_changed := nullif(v_new_email, '') IS NOT NULL
+    AND v_new_email IS DISTINCT FROM lower(coalesce(v_old_attendee_email, ''));
+
+  IF v_email_changed THEN
+    UPDATE public.orders
+    SET recipient_email = CASE WHEN lower(recipient_email) = lower(v_old_attendee_email) THEN v_new_email ELSE recipient_email END,
+        buyer_email = CASE WHEN lower(buyer_email) = lower(v_old_attendee_email) THEN v_new_email ELSE buyer_email END
+    WHERE id = v_order_id;
+
+    DELETE FROM public.messages
+    WHERE related_order_id = v_order_id
+      AND lower(recipient_email) = lower(v_old_attendee_email);
+  END IF;
+
+  UPDATE public.tickets
+  SET attendee_name = coalesce(nullif(trim(p_attendee_name), ''), attendee_name),
+      ticket_code = CASE WHEN v_email_changed THEN gen_random_uuid() ELSE ticket_code END,
+      attendee_email = CASE WHEN nullif(v_new_email, '') IS NOT NULL THEN v_new_email ELSE attendee_email END
+  WHERE id = p_ticket_id;
+
+  RETURN v_email_changed;
 END;
 $function$;
