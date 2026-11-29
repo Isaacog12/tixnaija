@@ -742,7 +742,23 @@ function AdminDashboard() {
               />
             </div>
           </div>
-          <div className="overflow-x-auto overflow-y-auto flex-1">
+          <div className="grid gap-3 p-3 md:hidden">
+            {usersLoading ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">Loading users…</div>
+            ) : userTable.getRowModel().rows.map((row) => {
+              const cells = row.getVisibleCells();
+              return (
+                <article key={row.id} className={`rounded-xl border border-border bg-card p-3 ${row.original.suspended ? "opacity-60" : ""}`}>
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">{flexRender(cells[0].column.columnDef.cell, cells[0].getContext())}</div>
+                    <div className="shrink-0">{flexRender(cells[2].column.columnDef.cell, cells[2].getContext())}</div>
+                  </div>
+                  <div className="mt-3 border-t border-border pt-3">{flexRender(cells[1].column.columnDef.cell, cells[1].getContext())}</div>
+                </article>
+              );
+            })}
+          </div>
+          <div className="hidden overflow-x-auto overflow-y-auto flex-1 md:block">
             <Table>
               <TableHeader className="border-b border-border/60 bg-secondary/30">
                 {userTable.getHeaderGroups().map((headerGroup) => (
@@ -793,7 +809,23 @@ function AdminDashboard() {
               />
             </div>
           </div>
-          <div className="overflow-x-auto overflow-y-auto flex-1">
+          <div className="grid gap-3 p-3 md:hidden">
+            {eventsLoading ? (
+              <div className="py-8 text-center text-sm text-muted-foreground">Loading events…</div>
+            ) : eventTable.getRowModel().rows.map((row) => {
+              const cells = row.getVisibleCells();
+              return (
+                <article key={row.id} className="rounded-xl border border-border bg-card p-3">
+                  <div className="flex min-w-0 items-start justify-between gap-3">
+                    <div className="min-w-0 flex-1">{flexRender(cells[0].column.columnDef.cell, cells[0].getContext())}</div>
+                    <div className="shrink-0">{flexRender(cells[1].column.columnDef.cell, cells[1].getContext())}</div>
+                  </div>
+                  <div className="mt-3 border-t border-border pt-3">{flexRender(cells[2].column.columnDef.cell, cells[2].getContext())}</div>
+                </article>
+              );
+            })}
+          </div>
+          <div className="hidden overflow-x-auto overflow-y-auto flex-1 md:block">
             <Table>
               <TableHeader className="border-b border-border/60 bg-secondary/30">
                 {eventTable.getHeaderGroups().map((headerGroup) => (
