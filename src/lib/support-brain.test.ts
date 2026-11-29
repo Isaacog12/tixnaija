@@ -545,8 +545,8 @@ describe("order status wording", () => {
 describe("natural small talk without a model", () => {
   it.each([
     "Hi", "Good morning oga", "How far", "How are you?", "Hope you're fine",
-    "Wetin be your name?", "You are funny 😂", "Lmao", "Thanks bro", "Good night",
-    "Tell me a joke",
+    "Wetin be your name?", "Who are you?", "You are funny 😂", "Lmao", "Thanks bro", "Thanks", "Good night",
+    "Tell me a joke", "I need help with my ticket",
     "Why did the chicken cross the road?",
     "Yeah right",
   ])("handles conversational message: %s", (message) => {
@@ -558,6 +558,14 @@ describe("natural small talk without a model", () => {
   it("varies conversational copy deterministically", () => {
     expect(conversationalReply("Hi")).toBe(conversationalReply("Hi"));
     expect(conversationalReply("Hi")).not.toBe(conversationalReply("Hello"));
+  });
+  it("keeps identity and thanks messages conversational even after a prior intent", () => {
+    expect(classifyMessage("Who are you?", { intent: "about" }).kind).toBe("PLAYFUL");
+    expect(classifyMessage("Thanks", { intent: "order" }).kind).toBe("PLAYFUL");
+  });
+  it("asks what is wrong before giving generic ticket instructions", () => {
+    expect(conversationalReply("I need help with my ticket")).toContain("What's happening with your ticket");
+    expect(classifyMessage("I need help with my ticket", { intent: "order" }).kind).toBe("PLAYFUL");
   });
   it("does not mistake a real payment problem with laughter for a joke", () => {
     expect(classifyMessage("lol my money don comot but ticket no show").kind).toBe("REAL");
