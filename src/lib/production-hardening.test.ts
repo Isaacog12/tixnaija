@@ -93,4 +93,34 @@ describe("production hardening regressions", () => {
     expect(source).toContain("Number.isSafeInteger(verifyData.data.amount)");
     expect(source).toContain("txData.currency !== \"NGN\"");
   });
+
+  it("restricts privileged admin RPCs and disables the legacy guest ticket lookup", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129180000_restrict_privileged_and_legacy_rpc_access.sql",
+    );
+
+    expect(sql).toContain("REVOKE EXECUTE ON FUNCTION %s FROM PUBLIC, anon");
+    expect(sql).toContain("GRANT EXECUTE ON FUNCTION %s TO authenticated");
+    expect(sql).toContain("public.get_guest_tickets(uuid, text)");
+    expect(sql).toContain("public.check_user_notification_pref(text, text)");
+  });
+
+  it("removes direct API execution from the waitlist trigger function", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129170000_revoke_direct_waitlist_trigger_rpc.sql",
+    );
+
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.trigger_waitlist_notification()");
+    expect(sql).toContain("FROM PUBLIC, anon, authenticated, service_role");
+  });
+
+  it("does not allow wildcard Vercel origins for payment endpoints", () => {
+    const initialize = readRepoFile("supabase/functions/initialize-payment/index.ts");
+    const verify = readRepoFile("supabase/functions/verify-payment/index.ts");
+
+    expect(initialize).not.toContain('origin.endsWith(".vercel.app")');
+    expect(verify).not.toContain('origin.endsWith(".vercel.app")');
+    expect(initialize).toContain("allowedOrigins.includes(origin)");
+    expect(verify).toContain("allowedOrigins.includes(origin)");
+  });
 });
