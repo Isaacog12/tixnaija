@@ -235,10 +235,11 @@ serve(async (req) => {
         throw new Error("This promo code is invalid, expired, or fully claimed.");
       }
 
-      const discount = promo.discount_type === "percent"
+      const rawDiscount = promo.discount_type === "percent"
         ? Math.floor((finalTotalKobo * promo.discount_value) / 100)
         : promo.discount_value;
-      finalTotalKobo = Math.max(0, finalTotalKobo - discount);
+      const discount = Math.max(0, Math.min(finalTotalKobo, rawDiscount));
+      finalTotalKobo -= discount;
     }
 
     if (finalTotalKobo <= 0) {
