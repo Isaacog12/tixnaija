@@ -234,7 +234,44 @@ function AttendeesPage() {
             </p>
           </div>
         ) : (
-          <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
+          <div className="grid gap-3 md:hidden">
+            {filteredTickets.map((t: any) => {
+              const name = t.attendee_name || t.order_items.orders.buyer_name || "Unknown";
+              const email = t.attendee_email || t.order_items.orders.buyer_email || "";
+              const tierName = t.order_items.ticket_types?.name || "General Admission";
+              const code = t.ticket_code.split("-")[0].toUpperCase();
+              const orderId: string = t.order_items.orders.id;
+              const meta = orderMeta.get(orderId);
+              return (
+                <article key={t.id} className="rounded-2xl border border-border bg-card p-4 shadow-sm">
+                  <div className="flex items-start justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="truncate font-semibold text-foreground">{name}</p>
+                      <p className="break-all text-xs text-muted-foreground">{email}</p>
+                    </div>
+                    {t.status === "valid" ? (
+                      <span className="shrink-0 rounded-full bg-green-500/10 px-2.5 py-1 text-xs font-medium text-green-600">Valid</span>
+                    ) : t.status === "checked_in" ? (
+                      <span className="shrink-0 rounded-full bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary">Checked in</span>
+                    ) : (
+                      <span className="shrink-0 rounded-full bg-destructive/10 px-2.5 py-1 text-xs font-medium text-destructive">Cancelled</span>
+                    )}
+                  </div>
+                  <div className="mt-4 grid grid-cols-2 gap-3 text-sm">
+                    <div className="min-w-0"><p className="text-xs text-muted-foreground">Ticket code</p><p className="truncate font-mono text-xs font-semibold">{code}</p></div>
+                    <div className="min-w-0"><p className="text-xs text-muted-foreground">Ticket tier</p><p className="truncate font-medium">{tierName}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Order</p><p className="font-mono text-xs">{meta?.shortId ?? orderId.split("-")[0].toUpperCase()}</p></div>
+                    <div><p className="text-xs text-muted-foreground">Purchased</p><p className="text-xs">{format(new Date(t.created_at), "MMM d, yyyy")}</p></div>
+                  </div>
+                  <div className="mt-4 flex gap-2 border-t border-border pt-3">
+                    <Button variant="outline" size="sm" className="h-10 flex-1" disabled={t.status === "cancelled"} onClick={() => handleEditOpen(t)}>Edit</Button>
+                    <Button variant="outline" size="sm" className="h-10 flex-1 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive" disabled={t.status === "cancelled"} onClick={() => setCancellingTicket(t)}>Cancel</Button>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+          <div className="hidden overflow-hidden rounded-lg border border-border bg-card shadow-sm md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-sm whitespace-nowrap">
                 <thead className="bg-secondary/30 text-muted-foreground">
