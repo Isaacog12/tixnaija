@@ -63,6 +63,17 @@ describe("production hardening regressions", () => {
     expect(source).toContain("const response = await fetch(\"https://api.paystack.co/transaction/initialize\"");
   });
 
+  it("prevents profile inserts from setting privileged roles or payout credentials", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129160000_restrict_profile_insert_columns.sql",
+    );
+
+    expect(sql).toContain("REVOKE INSERT ON public.profiles FROM authenticated");
+    expect(sql).toContain("GRANT INSERT (");
+    expect(sql).toContain("has_column_privilege('authenticated', 'public.profiles', 'is_organizer', 'INSERT')");
+    expect(sql).toContain("has_column_privilege('authenticated', 'public.profiles', 'paystack_subaccount_code', 'INSERT')");
+  });
+
   it("prevents direct browser edits to payout destination fields", () => {
     const sql = readRepoFile(
       "supabase/migrations/20261129150000_secure_payout_profile_fields.sql",
