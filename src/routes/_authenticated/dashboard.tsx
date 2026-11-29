@@ -315,109 +315,118 @@ function Dashboard() {
     }
 
     return (
-      <div className="mb-8 mt-2 overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="border-b border-border/60 bg-secondary/30 text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3 font-semibold w-12"></th>
-                <th className="px-5 py-3 font-semibold">Event</th>
-                <th className="px-5 py-3 font-semibold">Date</th>
-                <th className="px-5 py-3 font-semibold">Status</th>
-                <th className="px-5 py-3 font-semibold text-right">Sold</th>
-                <th className="px-5 py-3 font-semibold text-right">Revenue</th>
-                <th className="px-5 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {data?.events.map((ev) => {
-                const stats = data.statsByEvent[ev.id] ?? { sold: 0, revenueKobo: 0 };
-                const evDate = new Date(ev.start_datetime);
-                return (
-                  <tr key={ev.id} className="group transition-colors hover:bg-secondary/30">
-                    <td className="px-5 py-4">
-                      <div className="h-10 w-10 shrink-0 rounded bg-secondary border border-border overflow-hidden">
-                        {ev.cover_image_url ? (
-                          <img src={ev.cover_image_url} alt={ev.title} className="h-full w-full object-cover" />
-                        ) : (
-                          <div className="h-full w-full flex items-center justify-center bg-muted">
-                            <Ticket className="h-4 w-4 text-muted-foreground/50" />
-                          </div>
-                        )}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <div className="flex flex-col gap-0.5">
-                        <Link to="/events/$eventId/edit" params={{ eventId: ev.id }} className="font-semibold text-sm hover:text-primary transition-colors line-clamp-1">
-                          {ev.title}
-                        </Link>
-                        {ev.event_series?.title && (
-                          <div className="text-[10px] font-bold text-primary/80 uppercase tracking-wider">Series: {ev.event_series.title}</div>
-                        )}
-                        {ev.city && <div className="text-muted-foreground text-xs">{ev.city}</div>}
-                      </div>
-                    </td>
-                    <td className="px-5 py-4 text-muted-foreground text-xs">
-                      {evDate.toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}
-                      <div className="text-[10px] mt-0.5">{evDate.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}</div>
-                    </td>
-                    <td className="px-5 py-4">
-                      <StatusBadge status={ev.status} />
-                    </td>
-                    <td className="px-5 py-4 text-right font-medium">
-                      {stats.sold}
-                    </td>
-                    <td className="px-5 py-4 text-right font-medium text-primary">
-                      {formatNaira(stats.revenueKobo)}
-                    </td>
-                    <td className="px-5 py-4 text-right">
-                      <div className="flex items-center justify-end gap-2 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 transition-opacity">
-                        {ev.status === "published" && (
-                          <>
-                            <Button asChild variant="outline" size="icon" className="h-8 w-8 rounded hover:bg-primary/10 hover:text-primary hover:border-primary/20 transition-colors" title="Scan Tickets">
-                              <Link to="/events/$eventId/scan" params={{ eventId: ev.id }}>
-                                <QrCode className="h-4 w-4" />
-                              </Link>
-                            </Button>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon"
-                              className="h-8 w-8 rounded hover:bg-secondary transition-colors"
-                              title="Copy public link"
-                              onClick={() => {
-                                const url = `${window.location.origin}/e/${ev.slug}`;
-                                navigator.clipboard.writeText(url);
-                                toast.success("Link copied");
-                              }}
-                            >
-                              <Copy className="h-4 w-4" />
-                            </Button>
-                          </>
-                        )}
-                        <Button asChild variant="outline" size="icon" className="h-8 w-8 rounded hover:bg-secondary transition-colors" title="Manage Attendees">
-                          <Link to="/events/$eventId/attendees" params={{ eventId: ev.id }}>
-                            <Users className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button asChild variant="outline" size="icon" className="h-8 w-8 rounded hover:bg-secondary transition-colors" title="Analytics">
-                          <Link to="/events/$eventId/analytics" params={{ eventId: ev.id }}>
-                            <BarChart2 className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                        <Button asChild variant="outline" size="icon" className="h-8 w-8 rounded hover:bg-secondary transition-colors" title="Edit Event">
-                          <Link to="/events/$eventId/edit" params={{ eventId: ev.id }}>
-                            <FileEdit className="h-4 w-4" />
-                          </Link>
-                        </Button>
-                      </div>
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+      <div className="mb-8 mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {data?.events.map((ev) => {
+          const stats = data.statsByEvent[ev.id] ?? { sold: 0, revenueKobo: 0 };
+          const evDate = new Date(ev.start_datetime);
+          return (
+            <article
+              key={ev.id}
+              className="min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm transition-colors hover:border-primary/30"
+            >
+              <div className="flex items-start gap-3 p-4 sm:p-5">
+                <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary">
+                  {ev.cover_image_url ? (
+                    <img src={ev.cover_image_url} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center bg-muted">
+                      <Ticket className="h-5 w-5 text-muted-foreground/50" aria-hidden />
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <StatusBadge status={ev.status} />
+                    {ev.event_series?.title && (
+                      <span className="max-w-full truncate text-[10px] font-semibold uppercase tracking-wide text-primary/80">
+                        {ev.event_series.title}
+                      </span>
+                    )}
+                  </div>
+                  <Link
+                    to="/events/$eventId/edit"
+                    params={{ eventId: ev.id }}
+                    className="mt-2 block break-words text-sm font-semibold leading-snug text-foreground transition-colors hover:text-primary"
+                  >
+                    {ev.title}
+                  </Link>
+                  {ev.city && (
+                    <p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground">
+                      <MapPin className="h-3 w-3 shrink-0" aria-hidden />
+                      <span className="truncate">{ev.city}</span>
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 border-y border-border/60 bg-secondary/20 px-4 py-3 sm:px-5">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Event date</p>
+                  <p className="mt-1 text-xs font-semibold text-foreground">
+                    {evDate.toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground">
+                    {evDate.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}
+                  </p>
+                </div>
+                <div className="min-w-0 text-right">
+                  <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Tickets sold</p>
+                  <p className="mt-1 text-sm font-semibold tabular-nums text-foreground">{stats.sold}</p>
+                  <p className="truncate text-[11px] font-medium text-primary">{formatNaira(stats.revenueKobo)}</p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-2 p-4 sm:p-5">
+                {ev.status === "published" && (
+                  <>
+                    <Button asChild size="sm" className="h-10 min-w-0 gap-2 px-2 text-xs">
+                      <Link to="/events/$eventId/scan" params={{ eventId: ev.id }}>
+                        <QrCode className="h-4 w-4 shrink-0" />
+                        <span>QR Scanner</span>
+                      </Link>
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-10 min-w-0 gap-2 px-2 text-xs"
+                      onClick={async () => {
+                        const url = `${window.location.origin}/e/${ev.slug}`;
+                        try {
+                          await navigator.clipboard.writeText(url);
+                          toast.success("Event link copied");
+                        } catch {
+                          toast.error("Could not copy the event link");
+                        }
+                      }}
+                    >
+                      <Copy className="h-4 w-4 shrink-0" />
+                      <span>Copy link</span>
+                    </Button>
+                  </>
+                )}
+                <Button asChild variant="outline" size="sm" className="h-10 min-w-0 gap-2 px-2 text-xs">
+                  <Link to="/events/$eventId/attendees" params={{ eventId: ev.id }}>
+                    <Users className="h-4 w-4 shrink-0" />
+                    <span>Attendees</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm" className="h-10 min-w-0 gap-2 px-2 text-xs">
+                  <Link to="/events/$eventId/analytics" params={{ eventId: ev.id }}>
+                    <BarChart2 className="h-4 w-4 shrink-0" />
+                    <span>Analytics</span>
+                  </Link>
+                </Button>
+                <Button asChild variant="outline" size="sm" className="col-span-2 h-10 min-w-0 gap-2 px-2 text-xs">
+                  <Link to="/events/$eventId/edit" params={{ eventId: ev.id }}>
+                    <FileEdit className="h-4 w-4 shrink-0" />
+                    <span>Edit event</span>
+                  </Link>
+                </Button>
+              </div>
+            </article>
+          );
+        })}
       </div>
     );
   }
