@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   classifyMessage,
+  conversationalReply,
   closestEventTitle,
   containsSensitiveData,
   detectIntent,
@@ -537,5 +538,32 @@ describe("order status wording", () => {
     for (const status of ["pending", "paid", "failed", "refunded", "comp", "unexpected"]) {
       expect(orderStatusGuidance(status).length).toBeGreaterThan(20);
     }
+  });
+});
+
+
+describe("natural small talk without a model", () => {
+  it.each([
+    "Hi", "Good morning oga", "How far", "How are you?", "Hope you're fine",
+    "Wetin be your name?", "You are funny 😂", "Lmao", "Thanks bro", "Good night",
+    "Tell me a joke",
+    "Why did the chicken cross the road?",
+    "Yeah right",
+  ])("handles conversational message: %s", (message) => {
+    const detected = detectIntent(message);
+    const result = classifyMessage(message, { intent: detected.intent });
+    expect(result.kind).toBe("PLAYFUL");
+    expect(conversationalReply(message)).not.toBeNull();
+  });
+  it("varies conversational copy deterministically", () => {
+    expect(conversationalReply("Hi")).toBe(conversationalReply("Hi"));
+    expect(conversationalReply("Hi")).not.toBe(conversationalReply("Hello"));
+  });
+  it("does not mistake a real payment problem with laughter for a joke", () => {
+    expect(classifyMessage("lol my money don comot but ticket no show").kind).toBe("REAL");
+  });
+  it("leaves normal questions to the existing intent and knowledge flow", () => {
+    expect(conversationalReply("How much is Burna Boy?")).toBeNull();
+    expect(detectIntent("How much is Burna Boy?").intent).toBe("price");
   });
 });
