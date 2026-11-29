@@ -89,9 +89,12 @@ BEGIN
       v_computed_discount := v_promo.discount_value;
     END IF;
 
-    IF v_computed_discount > v_computed_subtotal THEN
-      v_computed_discount := v_computed_subtotal;
-    END IF;
+    -- Clamp all promo discounts to the valid range. This also protects
+    -- against malformed legacy promo rows with negative discount values.
+    v_computed_discount := greatest(
+      0,
+      least(v_computed_subtotal, v_computed_discount)
+    );
   END IF;
 
   v_computed_total := v_computed_subtotal - v_computed_discount;
