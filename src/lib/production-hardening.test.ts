@@ -1,0 +1,77 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { describe, expect, it } from "vitest";
+
+const readRepoFile = (path: string) =>
+  readFileSync(resolve(process.cwd(), path), "utf8");
+
+describe("production hardening regressions", () => {
+  it("keeps paid checkout behind the trusted service role", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129120000_secure_process_checkout.sql",
+    );
+
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.process_checkout");
+    expect(sql).toContain("FROM PUBLIC, anon, authenticated");
+    expect(sql).toContain("TO service_role");
+    expect(sql).toContain("p_amount_paid <> v_computed_total");
+  });
+
+  it("validates event ownership, ticket quantity, sale window, and inventory in SQL", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129120000_secure_process_checkout.sql",
+    );
+
+    expect(sql).toContain("v_event.status <> 'published' OR v_event.admin_cancelled");
+    expect(sql).toContain("v_ticket_type.event_id <> p_event_id");
+    expect(sql).toContain("v_count > v_ticket_type.max_per_order");
+    expect(sql).toContain("sales_start_at");
+    expect(sql).toContain("sales_end_at");
+    expect(sql).toContain("FOR UPDATE OF tt");
+    expect(sql).toContain("A ticket type can only appear once per order");
+  });
+
+  it("disables the legacy self-service organizer privilege grant", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129140000_disable_self_organizer_grant.sql",
+    );
+
+    expect(sql).toContain("REVOKE ALL ON FUNCTION public.set_organizer_status(boolean)");
+    expect(sql).toContain("FROM PUBLIC, anon, authenticated, service_role");
+  });
+
+  it("requires the current organizer policy and makes acceptance immutable", () => {
+    const sql = readRepoFile(
+      "supabase/migrations/20261129130000_enforce_current_organizer_policy.sql",
+    );
+
+    expect(sql).toContain("NEW.policy_version IS DISTINCT FROM '2026-11-29'");
+    expect(sql).toContain("NEW.policy_accepted_at := now()");
+    expect(sql).toContain("NEW.policy_accepted_at IS DISTINCT FROM OLD.policy_accepted_at");
+    expect(sql).toContain("BEFORE INSERT OR UPDATE");
+  });
+
+  it("validates ticket selections before sending a Paystack request", () => {
+    const source = readRepoFile(
+      "supabase/functions/initialize-payment/index.ts",
+    );
+
+    expect(source).toContain("ticketType.event_id !== eventId");
+    expect(source).toContain("quantity > ticketType.max_per_order");
+    expect(source).toContain("quantity_available - ticketType.quantity_sold < quantity");
+    expect(source).toContain("Ticket sales have not started yet");
+    expect(source).toContain("Ticket sales for this ticket type have ended");
+    expect(source).toContain("const response = await fetch(\"https://api.paystack.co/transaction/initialize\"");
+  });
+
+  it("checks the verified Paystack reference, currency, and amount", () => {
+    const source = readRepoFile(
+      "supabase/functions/verify-payment/index.ts",
+    );
+
+    expect(source).toContain("verifyData.data.reference !== reference");
+    expect(source).toContain('verifyData.data.currency !== "NGN"');
+    expect(source).toContain("Number.isSafeInteger(verifyData.data.amount)");
+    expect(source).toContain("txData.currency !== \"NGN\"");
+  });
+});
