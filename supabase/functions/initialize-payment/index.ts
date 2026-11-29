@@ -249,7 +249,7 @@ serve(async (req) => {
       email,
       amount: finalTotalKobo,
       metadata,
-      callback_url: `${req.headers.get("origin")}/checkout/verify`,
+      callback_url: `${allowedOrigins.includes(req.headers.get("origin") || "") ? req.headers.get("origin") : "https://tixnaija.name.ng"}/checkout/verify`,
       subaccount: subaccount_code,
       bearer: "subaccount",
     };
