@@ -245,6 +245,9 @@ serve(async (req) => {
     if (finalTotalKobo <= 0) {
       throw new Error("This order is free after the discount. Please use the free ticket checkout.");
     }
+    if (!Number.isSafeInteger(finalTotalKobo) || finalTotalKobo > 2147483647) {
+      throw new Error("This order total is too large to process. Please contact the organizer.");
+    }
 
     const payload: any = {
       email,
