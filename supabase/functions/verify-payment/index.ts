@@ -105,6 +105,16 @@ async function processVerifiedPayment(
     .maybeSingle();
 
   if (existingOrder) {
+    // A webhook and browser verification can arrive at nearly the same time.
+    // The delivery ledger makes this safe to retry without sending duplicates.
+    const { error: existingEmailError } = await supabase.functions.invoke(
+      "send-ticket-confirmation",
+      { body: { orderId: existingOrder.id, ifUndelivered: true } },
+    );
+    if (existingEmailError) {
+      console.error("Existing order ticket email retry failed:", existingEmailError);
+    }
+
     return {
       order_id: existingOrder.id,
       already_existed: true,
@@ -137,6 +147,34 @@ async function processVerifiedPayment(
   );
 
   if (checkoutError) {
+    // A simultaneous webhook/browser request may win the unique
+    // payment_reference insert. Resolve that race by returning the order
+    // already created for this verified transaction.
+    if (checkoutError.code === "23505") {
+      const { data: racedOrder, error: racedOrderError } = await supabase
+        .from("orders")
+        .select("id, is_gift, buyer_email, recipient_email")
+        .eq("payment_reference", reference)
+        .maybeSingle();
+
+      if (!racedOrderError && racedOrder) {
+        const { error: retryEmailError } = await supabase.functions.invoke(
+          "send-ticket-confirmation",
+          { body: { orderId: racedOrder.id, ifUndelivered: true } },
+        );
+        if (retryEmailError) {
+          console.error("Raced order ticket email retry failed:", retryEmailError);
+        }
+        return {
+          order_id: racedOrder.id,
+          already_existed: true,
+          is_gift: Boolean(racedOrder.is_gift),
+          buyer_email: racedOrder.buyer_email,
+          recipient_email: racedOrder.recipient_email || racedOrder.buyer_email,
+        };
+      }
+    }
+
     console.error("Supabase checkout error:", checkoutError);
     throw new Error(`Database error: ${checkoutError.message}`);
   }
