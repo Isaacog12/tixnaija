@@ -35,7 +35,7 @@ const allowedOrigins = [
 
 function getCorsHeaders(req: Request) {
   const origin = req?.headers?.get("origin") || "";
-  const isAllowed = allowedOrigins.includes(origin) || origin.endsWith(".vercel.app");
+  const isAllowed = allowedOrigins.includes(origin);
   return {
     "Access-Control-Allow-Origin": isAllowed ? origin : "https://tixnaija.name.ng",
     "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
