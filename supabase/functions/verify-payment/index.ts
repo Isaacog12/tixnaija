@@ -299,7 +299,7 @@ serve(async (req) => {
 
     // Verify with Paystack API
     const verifyRes = await fetch(
-      `https://api.paystack.co/transaction/verify/${reference}`,
+      `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
       {
         method: "GET",
         headers: { Authorization: `Bearer ${paystackSecret}` },
