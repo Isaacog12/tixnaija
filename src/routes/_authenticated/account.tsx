@@ -130,14 +130,6 @@ const profileSchema = z.object({
   bio: z.string().trim().max(300).optional().nullable(),
   banner_url: z.string().trim().url().optional().nullable().or(z.literal("")),
   phone: z.string().trim().max(20).optional().nullable(),
-  bank_name: z.string().trim().max(60).optional().nullable(),
-  bank_account_number: z
-    .string()
-    .trim()
-    .regex(/^\d{0,20}$/, "Numbers only")
-    .optional()
-    .nullable(),
-  bank_account_name: z.string().trim().max(80).optional().nullable(),
 });
 
 const applicationSchema = z.object({
@@ -307,6 +299,7 @@ function AccountPage() {
         body: {
           bank_code: bank.code,
           account_number: form.bank_account_number,
+          bank_name: form.bank_name,
           business_name: form.bank_account_name,
         },
       }
@@ -318,14 +311,6 @@ function AccountPage() {
       toast.error(res.error);
     } else {
       toast.success("Payout account successfully connected!");
-      await supabase
-        .from("profiles")
-        .update({
-          bank_name: form.bank_name,
-          bank_account_number: form.bank_account_number,
-          bank_account_name: form.bank_account_name,
-        } as ProfileUpdate)
-        .eq("id", data!.userId);
       qc.invalidateQueries({ queryKey: ["me"] });
     }
     setConnectingPayout(false);
