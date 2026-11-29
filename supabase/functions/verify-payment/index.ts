@@ -221,7 +221,13 @@ serve(async (req) => {
         });
       }
 
-      if (txData.currency !== "NGN" || typeof txData.reference !== "string" || !txData.reference) {
+      if (
+        txData.currency !== "NGN" ||
+        typeof txData.reference !== "string" ||
+        !txData.reference ||
+        !Number.isSafeInteger(txData.amount) ||
+        txData.amount <= 0
+      ) {
         console.error("Webhook transaction currency or reference is invalid");
         return new Response(JSON.stringify({ error: "Invalid transaction details" }), {
           headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
