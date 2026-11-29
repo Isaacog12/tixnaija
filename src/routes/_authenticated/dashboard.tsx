@@ -15,6 +15,18 @@ export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
 });
 
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await fetchPage(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
 async function fetchMyEvents() {
   const { data: userData } = await supabase.auth.getUser();
   const userId = userData.user?.id;
@@ -45,29 +57,38 @@ async function fetchMyEvents() {
     .maybeSingle();
   if (applicationError) throw applicationError;
 
-  const { data: events, error } = (await supabase
-    .from("events")
-    .select("id, title, slug, city, start_datetime, status, cover_image_url, event_series(title)")
-    .is("deleted_at", null)
-    .eq("organizer_id", userId)
-    .order("start_datetime", { ascending: true })) as { data: any[] | null, error: any };
-  if (error) throw error;
+  const events = await fetchAllRows((from, to) =>
+    supabase
+      .from("events")
+      .select("id, title, slug, city, start_datetime, status, cover_image_url, event_series(title)")
+      .is("deleted_at", null)
+      .eq("organizer_id", userId)
+      .order("start_datetime", { ascending: true })
+      .order("id")
+      .range(from, to),
+  );
 
-  const eventIds = (events ?? []).map((e: any) => e.id);
+  const eventIds = events.map((e: any) => e.id);
   let statsByEvent: Record<string, { sold: number; revenueKobo: number }> = {};
   if (eventIds.length) {
-    const { data: types, error: typesError } = await supabase
-      .from("ticket_types")
-      .select("event_id, quantity_sold")
-      .in("event_id", eventIds);
-    if (typesError) throw typesError;
+    const types = await fetchAllRows((from, to) =>
+      supabase
+        .from("ticket_types")
+        .select("event_id, quantity_sold")
+        .in("event_id", eventIds)
+        .order("id")
+        .range(from, to),
+    );
 
-    const { data: orders, error: ordersError } = await supabase
-      .from("orders")
-      .select("event_id, total_kobo")
-      .in("event_id", eventIds)
-      .eq("status", "paid");
-    if (ordersError) throw ordersError;
+    const orders = await fetchAllRows((from, to) =>
+      supabase
+        .from("orders")
+        .select("event_id, total_kobo")
+        .in("event_id", eventIds)
+        .eq("status", "paid")
+        .order("id")
+        .range(from, to),
+    );
 
     for (const t of types ?? []) {
       const s = statsByEvent[t.event_id] ?? { sold: 0, revenueKobo: 0 };
@@ -87,7 +108,7 @@ async function fetchMyEvents() {
     isAdmin,
     isCustomerCare,
     latestApp: latestApp as { status: "pending" | "approved" | "rejected"; admin_note: string | null; created_at: string } | null,
-    events: events ?? [],
+    events,
     statsByEvent,
   };
 }
