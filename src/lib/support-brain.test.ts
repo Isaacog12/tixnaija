@@ -547,6 +547,8 @@ describe("natural small talk without a model", () => {
     "Hi", "Good morning oga", "How far", "How are you?", "Hope you're fine",
     "Wetin be your name?", "You are funny 😂", "Lmao", "Thanks bro", "Good night",
     "Tell me a joke",
+    "Why did the chicken cross the road?",
+    "Yeah right",
   ])("handles conversational message: %s", (message) => {
     const detected = detectIntent(message);
     const result = classifyMessage(message, { intent: detected.intent });
