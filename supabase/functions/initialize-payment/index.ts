@@ -113,7 +113,8 @@ serve(async (req) => {
       return new Response(JSON.stringify({ error: "Could not initialize payment right now. Please try again." }), {
         status: 503,
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
-      });    } else if (count !== null && count > 10) {
+      });
+    } else if (count !== null && count > 10) {
       return new Response(JSON.stringify({ error: "Too many attempts, please wait a moment and try again" }), {
         status: 429,
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" }
