@@ -1018,6 +1018,9 @@ export function conversationalReply(message: string): string | null {
   if (/^(?:tell me (?:a )?joke|make me laugh|say something funny|crack a joke|got any jokes|knock knock)$/.test(text)) {
     return "Why did the ticket go to the party early? It didn't want to miss its entry! 😄";
   }
+  if (/^(?:i need help with (?:my )?ticket|help with (?:my )?ticket|can you help me with (?:my )?ticket)$/.test(text)) {
+    return "Of course — let's sort it out. What's happening with your ticket: has it not arrived, won't it open, or are you having trouble using it at the venue?";
+  }
   if (/^(?:why did .{3,}|what do you call .{3,}|a .{2,} walks into .{3,})/.test(text)) {
     return "😂 Okay, I see you came with jokes! Got another one? And if you need help with TixNaija, I'm right here.";
   }
@@ -1074,6 +1077,14 @@ export function classifyMessage(
   }
   if (CLASSIFIER_PATTERNS.moneyLost.test(raw)) {
     return { kind: "REAL", abusive: false, score: 8, signals: ["money already moved"] };
+  }
+
+  // Resolve known conversational phrases before intent scoring. Otherwise a
+  // previous topic (or a broad "about"/"order" intent) can turn "thanks" or
+  // "who are you?" into a support-case prompt. Fraud and money-loss signals
+  // above always retain priority.
+  if (conversationalReply(message) !== null) {
+    return { kind: "PLAYFUL", abusive: false, score: 3, signals: ["known conversational message"] };
   }
 
   let score = 0;
