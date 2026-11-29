@@ -84,7 +84,9 @@ BEGIN
     END IF;
 
     IF v_promo.discount_type = 'percent' THEN
-      v_computed_discount := (v_computed_subtotal * v_promo.discount_value) / 100;
+      v_computed_discount := floor(
+        (v_computed_subtotal::numeric * v_promo.discount_value::numeric) / 100
+      )::integer;
     ELSE
       v_computed_discount := v_promo.discount_value;
     END IF;
