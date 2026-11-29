@@ -539,7 +539,7 @@ function NewEventPage() {
           const isPast = stepNum < step;
           const isLast = idx === STEPS.length - 1;
           return (
-            <div key={label} className={`flex items-center ${isLast ? "" : "flex-1"}`}>
+            <div key={label} className={`flex min-w-0 items-center ${isLast ? "" : "flex-1"}`}>
               <div className="flex flex-col items-center gap-2 relative">
                 <div
                   className={`flex h-10 w-10 items-center justify-center rounded-full border-2 font-bold transition-all duration-500 ${isActive ? "border-primary bg-primary text-primary-foreground shadow-glow scale-110" : isPast ? "border-primary bg-primary/20 text-primary" : "border-border bg-card text-muted-foreground"}`}
