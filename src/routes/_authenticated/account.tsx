@@ -1590,6 +1590,8 @@ function ApplicationForm({
     }
 
     setSubmitting(true);
+    let uploadedIdPhotoPath: string | null = null;
+    let applicationSaved = false;
     try {
       const {
         data: { user },
@@ -1603,6 +1605,7 @@ function ApplicationForm({
         .from("id-photos")
         .upload(path, photoFile, { upsert: false });
       if (uploadError) throw uploadError;
+      uploadedIdPhotoPath = path;
 
       // Insert application
       const { error: insertError } = await supabase
@@ -1620,12 +1623,21 @@ function ApplicationForm({
           policy_version: ORGANIZER_POLICY_VERSION,
         } as any);
       if (insertError) throw insertError;
+      applicationSaved = true;
 
       toast.success(
         "Application submitted! We'll contact you within 3 business days."
       );
       onSubmitted();
     } catch (err: any) {
+      if (uploadedIdPhotoPath && !applicationSaved) {
+        const { error: cleanupError } = await supabase.storage
+          .from("id-photos")
+          .remove([uploadedIdPhotoPath]);
+        if (cleanupError) {
+          console.error("Failed to clean up an unlinked organizer ID photo:", cleanupError);
+        }
+      }
       toast.error(err.message ?? "Something went wrong");
     } finally {
       setSubmitting(false);
