@@ -266,7 +266,7 @@ function AttendeesPage() {
                   </div>
                   <div className="mt-4 flex gap-2 border-t border-border pt-3">
                     <Button variant="outline" size="sm" className="h-10 flex-1" disabled={t.status === "cancelled"} onClick={() => handleEditOpen(t)}>Edit</Button>
-                    <Button variant="outline" size="sm" className="h-10 flex-1 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive" disabled={t.status === "cancelled"} onClick={() => setCancellingTicket(t)}>Cancel</Button>
+                    <Button variant="outline" size="sm" className="h-10 flex-1 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive" disabled={t.status !== "valid"} onClick={() => setCancellingTicket(t)}>Cancel</Button>
                   </div>
                 </article>
               );
@@ -354,9 +354,9 @@ function AttendeesPage() {
                             <Button
                               variant="outline"
                               size="sm"
-                              disabled={t.status === "cancelled"}
+                              disabled={t.status !== "valid"}
                               onClick={() => setCancellingTicket(t)}
-                              className={t.status === "cancelled" ? "opacity-50" : "hover:bg-destructive hover:text-destructive-foreground hover:border-destructive"}
+                              className={t.status !== "valid" ? "opacity-50" : "hover:bg-destructive hover:text-destructive-foreground hover:border-destructive"}
                             >
                               Cancel
                             </Button>
