@@ -299,8 +299,6 @@ function AccountPage() {
         body: {
           bank_code: bank.code,
           account_number: form.bank_account_number,
-          bank_name: form.bank_name,
-          business_name: form.bank_account_name,
         },
       }
     );
