@@ -315,9 +315,104 @@ function Dashboard() {
     }
 
     return (
-      <div className="mb-8 mt-2 overflow-hidden rounded-2xl border border-border/60 bg-card">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
+      <>
+        {/* Mobile event cards keep every event action visible without horizontal scrolling. */}
+        <div className="mb-8 mt-2 grid gap-4 sm:hidden">
+          {data?.events.map((ev) => {
+            const stats = data.statsByEvent[ev.id] ?? { sold: 0, revenueKobo: 0 };
+            const evDate = new Date(ev.start_datetime);
+            return (
+              <article key={ev.id} className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm">
+                <div className="flex items-start gap-3 p-4">
+                  <div className="h-14 w-14 shrink-0 overflow-hidden rounded-xl border border-border bg-secondary">
+                    {ev.cover_image_url ? (
+                      <img src={ev.cover_image_url} alt={ev.title} className="h-full w-full object-cover" />
+                    ) : (
+                      <div className="flex h-full w-full items-center justify-center bg-muted">
+                        <Ticket className="h-5 w-5 text-muted-foreground/50" />
+                      </div>
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <Link to="/events/$eventId/edit" params={{ eventId: ev.id }} className="block truncate text-sm font-semibold text-foreground hover:text-primary">
+                      {ev.title}
+                    </Link>
+                    {ev.event_series?.title && (
+                      <p className="mt-0.5 truncate text-[10px] font-bold uppercase tracking-wider text-primary/80">Series: {ev.event_series.title}</p>
+                    )}
+                    <p className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground">
+                      <CalendarDays className="h-3.5 w-3.5 shrink-0" />
+                      {evDate.toLocaleDateString("en-NG", { month: "short", day: "numeric", year: "numeric" })}
+                      <span aria-hidden>·</span>
+                      {evDate.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}
+                    </p>
+                    {ev.city && <p className="mt-0.5 truncate text-xs text-muted-foreground">{ev.city}</p>}
+                  </div>
+                  <StatusBadge status={ev.status} />
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 border-y border-border/60 bg-secondary/20 px-4 py-3">
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Tickets sold</p>
+                    <p className="mt-0.5 text-base font-semibold tabular-nums text-foreground">{stats.sold}</p>
+                  </div>
+                  <div>
+                    <p className="text-[10px] font-medium uppercase tracking-wider text-muted-foreground">Revenue</p>
+                    <p className="mt-0.5 truncate text-base font-semibold tabular-nums text-primary">{formatNaira(stats.revenueKobo)}</p>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 p-3">
+                  {ev.status === "published" && (
+                    <>
+                      <Button asChild className="col-span-2 h-11 justify-center rounded-xl text-sm font-semibold">
+                        <Link to="/events/$eventId/scan" params={{ eventId: ev.id }}>
+                          <QrCode className="mr-2 h-4 w-4" /> Scan QR tickets
+                        </Link>
+                      </Button>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        className="h-10 justify-center rounded-xl text-xs"
+                        onClick={async () => {
+                          const url = `${window.location.origin}/e/${ev.slug}`;
+                          try {
+                            await navigator.clipboard.writeText(url);
+                            toast.success("Event link copied");
+                          } catch {
+                            toast.error("Could not copy link. Please copy it from the event page.");
+                          }
+                        }}
+                      >
+                        <Copy className="mr-2 h-4 w-4" /> Copy link
+                      </Button>
+                    </>
+                  )}
+                  <Button asChild variant="outline" className="h-10 justify-center rounded-xl text-xs">
+                    <Link to="/events/$eventId/attendees" params={{ eventId: ev.id }}>
+                      <Users className="mr-2 h-4 w-4" /> Attendees
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="h-10 justify-center rounded-xl text-xs">
+                    <Link to="/events/$eventId/analytics" params={{ eventId: ev.id }}>
+                      <BarChart2 className="mr-2 h-4 w-4" /> Analytics
+                    </Link>
+                  </Button>
+                  <Button asChild variant="outline" className="col-span-2 h-10 justify-center rounded-xl text-xs">
+                    <Link to="/events/$eventId/edit" params={{ eventId: ev.id }}>
+                      <FileEdit className="mr-2 h-4 w-4" /> Edit event
+                    </Link>
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+
+        {/* Keep the full data table for tablet and desktop layouts. */}
+        <div className="mb-8 mt-2 hidden overflow-hidden rounded-2xl border border-border/60 bg-card sm:block">
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm whitespace-nowrap">
             <thead className="border-b border-border/60 bg-secondary/30 text-muted-foreground">
               <tr>
                 <th className="px-5 py-3 font-semibold w-12"></th>
@@ -417,8 +512,9 @@ function Dashboard() {
               })}
             </tbody>
           </table>
+          </div>
         </div>
-      </div>
+      </>
     );
   }
 }
