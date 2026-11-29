@@ -66,43 +66,57 @@ export const Route = createFileRoute("/_authenticated/admin")({
   component: AdminDashboard,
 });
 
+async function fetchAllRows<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: any }>,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await fetchPage(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data ?? []));
+    if (!data || data.length < 1000) return rows;
+  }
+}
+
 async function fetchAdminStats() {
-  const [
-    { count: userCount },
-    { count: eventCount },
-    { data: orders },
-    { count: pendingApps },
-    { count: pendingJobApps },
-  ] = await Promise.all([
+  const [usersResult, eventsResult, pendingAppsResult, pendingJobAppsResult] = await Promise.all([
     supabase.from("profiles").select("*", { count: "exact", head: true }),
     supabase.from("events").select("*", { count: "exact", head: true }),
-    supabase.from("orders").select("total_kobo").eq("status", "paid"),
     supabase.from("organizer_applications").select("*", { count: "exact", head: true }).eq("status", "pending"),
     supabase.from("job_applications").select("*", { count: "exact", head: true }).eq("status", "new"),
   ]);
 
-  const totalRevenueKobo = (orders ?? []).reduce((acc: number, o: any) => acc + (o.total_kobo || 0), 0);
+  for (const result of [usersResult, eventsResult, pendingAppsResult, pendingJobAppsResult]) {
+    if (result.error) throw result.error;
+  }
+
+  const orders = await fetchAllRows((from, to) =>
+    supabase.from("orders").select("total_kobo").eq("status", "paid").order("id").range(from, to),
+  );
+  const totalRevenueKobo = orders.reduce((acc: number, order: any) => acc + (order.total_kobo || 0), 0);
+
   return {
-    users: userCount ?? 0,
-    events: eventCount ?? 0,
+    users: usersResult.count ?? 0,
+    events: eventsResult.count ?? 0,
     revenueKobo: totalRevenueKobo,
-    pendingApps: pendingApps ?? 0,
-    pendingJobApps: pendingJobApps ?? 0,
+    pendingApps: pendingAppsResult.count ?? 0,
+    pendingJobApps: pendingJobAppsResult.count ?? 0,
   };
 }
 
 async function fetchAdminUsers() {
-  const { data: profiles, error: profilesError } = await supabase
-    .from("profiles")
-    .select("id, full_name, created_at, suspended, is_verified_organizer, organizer_slug")
-    .order("created_at", { ascending: false })
-    .limit(100);
-  if (profilesError) throw profilesError;
+  const profiles = await fetchAllRows((from, to) =>
+    supabase
+      .from("profiles")
+      .select("id, full_name, created_at, suspended, is_verified_organizer, organizer_slug")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 
-  const { data: allRoles, error: rolesError } = await supabase
-    .from("user_roles")
-    .select("user_id, role");
-  if (rolesError) throw rolesError;
+  const allRoles = await fetchAllRows((from, to) =>
+    supabase.from("user_roles").select("user_id, role").order("user_id").order("role").range(from, to),
+  );
 
   const roleMap = new Map<string, string[]>();
   for (const r of (allRoles as any[]) ?? []) {
@@ -122,13 +136,14 @@ async function fetchAdminUsers() {
 }
 
 async function fetchAdminEvents() {
-  const { data, error } = await supabase
-    .from("events")
-    .select("id, title, status, admin_cancelled, deleted_at, created_at, organizer_id, start_datetime, end_datetime, profiles!events_organizer_id_fkey(full_name)")
-    .order("created_at", { ascending: false })
-    .limit(1000);
-  if (error) throw error;
-  return data ?? [];
+  return fetchAllRows((from, to) =>
+    supabase
+      .from("events")
+      .select("id, title, status, admin_cancelled, deleted_at, created_at, organizer_id, start_datetime, end_datetime, profiles!events_organizer_id_fkey(full_name)")
+      .order("created_at", { ascending: false })
+      .order("id")
+      .range(from, to),
+  );
 }
 
 function AdminDashboard() {
@@ -476,7 +491,7 @@ function AdminDashboard() {
                 >
                   <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Clear permanently
                 </Button>
-              ) : ev.status !== "cancelled" ? (
+              ) : ev.status === "published" ? (
                 <Button
                   variant="outline"
                   size="sm"
@@ -494,9 +509,9 @@ function AdminDashboard() {
                 >
                   <RefreshCcw className="mr-1.5 h-3.5 w-3.5" /> Undo Takedown
                 </Button>
-              ) : (
+              ) : ev.status === "cancelled" ? (
                 <span className="text-xs text-muted-foreground/40 font-medium">Org Cancelled</span>
-              )}
+              ) : null}
               {!ev.deleted_at && (
                 <Button
                   variant="ghost"
