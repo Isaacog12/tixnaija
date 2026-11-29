@@ -150,6 +150,22 @@ serve(async (req) => {
         throw new Error("Valid bank and account details are required");
       }
 
+      // Resolve the account again server-side. Never trust the account name
+      // supplied by the browser when creating a payout destination.
+      const resolveParams = new URLSearchParams({
+        account_number,
+        bank_code,
+      });
+      const resolveResponse = await fetch(
+        `https://api.paystack.co/bank/resolve?${resolveParams.toString()}`,
+        { headers: { Authorization: `Bearer ${paystackSecret}` } },
+      );
+      const resolvedAccount = await resolveResponse.json();
+      if (!resolvedAccount.status || !resolvedAccount.data?.account_name) {
+        throw new Error(resolvedAccount.message || "Could not verify this bank account");
+      }
+      const verifiedAccountName = String(resolvedAccount.data.account_name).trim();
+
       // Create Paystack Subaccount
       const response = await fetch("https://api.paystack.co/subaccount", {
         method: "POST",
@@ -158,7 +174,7 @@ serve(async (req) => {
           "Content-Type": "application/json",
         },
         body: JSON.stringify({
-          business_name,
+          business_name: verifiedAccountName,
           settlement_bank: bank_code,
           account_number,
           percentage_charge: parseFloat(Deno.env.get("PLATFORM_FEE_PERCENTAGE") ?? "10"),
@@ -180,7 +196,7 @@ serve(async (req) => {
           subaccount_created_at: new Date().toISOString(),
           bank_name: bank_name.trim(),
           bank_account_number: account_number,
-          bank_account_name: business_name.trim(),
+          bank_account_name: verifiedAccountName,
         })
         .eq("id", userId);
 
