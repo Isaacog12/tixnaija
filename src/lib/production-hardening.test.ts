@@ -1,9 +1,8 @@
 import { readFileSync } from "node:fs";
-import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 
 const readRepoFile = (path: string) =>
-  readFileSync(resolve(process.cwd(), path), "utf8");
+  readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
 
 describe("production hardening regressions", () => {
   it("keeps paid checkout behind the trusted service role", () => {
