@@ -277,13 +277,8 @@ function AttendeesPage() {
                     <div><p className="text-xs text-muted-foreground">Purchased</p><p className="text-xs">{format(new Date(t.created_at), "MMM d, yyyy")}</p></div>
                   </div>
                   <div className="mt-4 flex gap-2 border-t border-border pt-3">
-<<<<<<< HEAD
                     <Button variant="outline" size="sm" className="h-10 flex-1" disabled={t.status !== "valid"} onClick={() => handleEditOpen(t)}>Edit</Button>
                     <Button variant="outline" size="sm" className="h-10 flex-1 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive" disabled={t.status !== "valid"} onClick={() => setCancellingTicket(t)}>Cancel</Button>
-=======
-                    <Button variant="outline" size="sm" className="h-10 flex-1" disabled={t.status === "cancelled"} onClick={() => handleEditOpen(t)}>Edit</Button>
-                    <Button variant="outline" size="sm" className="h-10 flex-1 hover:bg-destructive hover:text-destructive-foreground hover:border-destructive" disabled={t.status === "cancelled"} onClick={() => setCancellingTicket(t)}>Cancel</Button>
->>>>>>> origin/fix/responsive-ui-ux-audit
                   </div>
                 </article>
               );
