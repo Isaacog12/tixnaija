@@ -104,57 +104,63 @@ async function fetchMyTickets(): Promise<TicketRecord[]> {
   const userId = userData.user?.id;
   if (!userId) throw new Error("Not signed in");
 
-  const { data: tickets, error } = await supabase
-    .from("tickets")
-    .select(`
-      id,
-      ticket_code,
-      status,
-      attendee_name,
-      attendee_email,
-      created_at,
-      checked_in_at,
-      order_items!inner(
+  const allTickets: TicketRecord[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data: page, error } = await supabase
+      .from("tickets")
+      .select(`
         id,
-        order_id,
-        quantity,
-        unit_price_kobo,
-        ticket_types(
+        ticket_code,
+        status,
+        attendee_name,
+        attendee_email,
+        created_at,
+        checked_in_at,
+        order_items!inner(
           id,
-          name,
-          price_kobo,
-          description
-        ),
-        orders!inner(
-          id,
-          user_id,
-          buyer_name,
-          buyer_email,
-          total_kobo,
-          status,
-          created_at,
-          access_code,
-          events!inner(
+          order_id,
+          quantity,
+          unit_price_kobo,
+          ticket_types(
             id,
-            title,
-            slug,
-            city,
-            state,
-            address,
-            venue_name,
-            start_datetime,
-            end_datetime,
-            cover_image_url,
-            status,
+            name,
+            price_kobo,
             description
+          ),
+          orders!inner(
+            id,
+            user_id,
+            buyer_name,
+            buyer_email,
+            total_kobo,
+            status,
+            created_at,
+            access_code,
+            events!inner(
+              id,
+              title,
+              slug,
+              city,
+              state,
+              address,
+              venue_name,
+              start_datetime,
+              end_datetime,
+              cover_image_url,
+              status,
+              description
+            )
           )
         )
-      )
-    `)
-    .order("created_at", { ascending: false });
+      `)
+      .order("created_at", { ascending: false })
+      .range(from, from + 999);
 
-  if (error) throw error;
-  return (tickets || []) as unknown as TicketRecord[];
+    if (error) throw error;
+    allTickets.push(...((page || []) as unknown as TicketRecord[]));
+    if (!page || page.length < 1000) break;
+  }
+  return allTickets;
 }
 
 const REFUND_REASONS = [

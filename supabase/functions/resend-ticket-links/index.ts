@@ -211,11 +211,12 @@ serve(async (req) => {
     let attendeeOrders: any[] = [];
     let attendeeLookupFailed = false;
 
-    const attendeeTickets = await supabase
+    let attendeeTicketQuery = supabase
       .from("tickets")
       .select("order_item_id")
-      .ilike("attendee_email", pattern)
-      .limit(50);
+      .ilike("attendee_email", pattern);
+    attendeeTicketQuery = withinPurchaseDay(attendeeTicketQuery, purchaseDayStart);
+    const attendeeTickets = await attendeeTicketQuery.limit(50);
 
     if (attendeeTickets.error) {
       console.error("Attendee ticket lookup failed:", attendeeTickets.error);

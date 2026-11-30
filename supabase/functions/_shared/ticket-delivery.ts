@@ -112,11 +112,12 @@ export async function deliverOrderTickets(
   const completeRecipient = async (address: string, success: boolean, reason?: string) => {
     if (!gated) return;
     try {
-      await ledger.rpc("complete_email_delivery", {
+      const { error } = await ledger.rpc("complete_email_delivery", {
         p_delivery_key: claimKey(address),
         p_success: success,
         p_error: reason ?? null,
       });
+      if (error) throw error;
     } catch (error: any) {
       console.error("Could not complete the delivery ledger entry:", error?.message ?? error);
     }

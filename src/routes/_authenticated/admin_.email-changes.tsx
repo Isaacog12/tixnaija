@@ -228,7 +228,7 @@ function AdminEmailChangesQueue() {
                       {isSelf && <Badge variant="outline" className="mt-2 border-amber-500/30 text-amber-400">Self-Requested</Badge>}
                       <div className="mt-3 flex gap-2 border-t border-border pt-3">
                         <Button size="sm" variant="outline" onClick={() => { setSelectedReq(r); setConfirmAction("reject"); }} className="h-10 flex-1 border-destructive/30 text-destructive">Reject</Button>
-                        <Button size="sm" onClick={() => { setSelectedReq(r); setConfirmAction("approve"); }} className="h-10 flex-1 bg-emerald-600 text-white hover:bg-emerald-500">Approve</Button>
+                        <Button size="sm" disabled={!!isSelf} onClick={() => { setSelectedReq(r); setConfirmAction("approve"); }} className="h-10 flex-1 bg-emerald-600 text-white hover:bg-emerald-500">Approve</Button>
                       </div>
                     </article>
                   );
@@ -291,6 +291,7 @@ function AdminEmailChangesQueue() {
                             </Button>
                             <Button
                               size="sm"
+                              disabled={!!isSelf}
                               onClick={() => {
                                 setSelectedReq(r);
                                 setConfirmAction("approve");
