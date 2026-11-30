@@ -178,8 +178,13 @@ function LandingPage() {
       <SiteNav />
 
       {/* ── Hero: copy + the next event, side by side ─────────────────── */}
-      <section className="border-b border-border/60">
-        <div className="mx-auto grid w-full max-w-7xl gap-12 px-4 pb-14 pt-10 sm:px-6 md:pb-20 md:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-8">
+      <section className="relative overflow-hidden border-b border-border/60">
+        {/* Ambient brand wash: lime from the left, ice from the right. */}
+        <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
+          <div className="absolute -left-32 -top-40 h-[440px] w-[440px] rounded-full bg-primary/[0.10] blur-[120px] dark:bg-primary/[0.14]" />
+          <div className="absolute -right-24 -top-24 h-[400px] w-[400px] rounded-full bg-accent/[0.12] blur-[130px] dark:bg-accent/[0.10]" />
+        </div>
+        <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-14 pt-10 sm:px-6 md:pb-20 md:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-8">
           <div className="min-w-0">
             <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
               <span className="h-px w-10 bg-border" aria-hidden />
