@@ -67,7 +67,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 async function processVerifiedPayment(
   reference: string,
-  amountPaid: number,
+  requestedAmount: number,
   metadata: any,
 ) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -135,7 +135,7 @@ async function processVerifiedPayment(
       p_buyer_email: metadata.buyerEmail,
       p_buyer_phone: metadata.buyerPhone || null,
       p_tickets: metadata.tickets,
-      p_amount_paid: amountPaid,
+      p_amount_paid: requestedAmount,
       p_payment_reference: reference,
       p_promo_code_id: metadata.promoCodeId || null,
       p_is_gift: metadata.isGift || false,
