@@ -504,7 +504,9 @@ serve(async (req) => {
       JSON.stringify({ error: error.message || "Unknown error" }),
       {
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
-        status: 200,
+        // Paystack retries webhook deliveries only when it receives a
+        // non-2xx response. Never acknowledge a webhook we failed to process.
+        status: paystackSignature ? 500 : 200,
       },
     );
   }
