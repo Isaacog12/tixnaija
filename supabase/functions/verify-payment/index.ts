@@ -306,9 +306,29 @@ serve(async (req) => {
       }
 
       // Paystack may add its customer-paid processing fee to `amount`.
-      // `requested_amount` remains the original ticket checkout amount and
-      // is what process_checkout must compare with its server-side total.
-      const requestedAmount = getPaystackRequestedAmount(txData);
+      // `requested_amount` remains the original ticket checkout amount.
+      // Some webhook payload versions omit requested_amount, so retrieve the
+      // canonical verified transaction rather than guessing or using the gross
+      // amount in that case.
+      let amountSource = txData;
+      if (!Number.isSafeInteger(txData.requested_amount)) {
+        const fallbackRes = await fetch(
+          `https://api.paystack.co/transaction/verify/${encodeURIComponent(txData.reference)}`,
+          { headers: { Authorization: `Bearer ${paystackSecret}` } },
+        );
+        const fallbackData = await fallbackRes.json();
+        if (
+          !fallbackData.status ||
+          fallbackData.data?.status !== "success" ||
+          fallbackData.data?.reference !== txData.reference ||
+          fallbackData.data?.currency !== "NGN" ||
+          fallbackData.data?.amount !== txData.amount
+        ) {
+          throw new Error("Could not confirm Paystack's original requested amount");
+        }
+        amountSource = fallbackData.data;
+      }
+      const requestedAmount = getPaystackRequestedAmount(amountSource);
       const result = await processVerifiedPayment(
         txData.reference,
         requestedAmount,
