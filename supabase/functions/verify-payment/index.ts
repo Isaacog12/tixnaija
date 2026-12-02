@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { clientIp } from "../_shared/client-ip.ts";
+import { getPaystackRequestedAmount } from "../_shared/paystack-amount.ts";
 
 const allowedOrigins = [
   "https://tixnaija.vercel.app",
@@ -304,9 +305,13 @@ serve(async (req) => {
         );
       }
 
+      // Paystack may add its customer-paid processing fee to `amount`.
+      // `requested_amount` remains the original ticket checkout amount and
+      // is what process_checkout must compare with its server-side total.
+      const requestedAmount = getPaystackRequestedAmount(txData);
       const result = await processVerifiedPayment(
         txData.reference,
-        txData.amount,
+        requestedAmount,
         metadata,
       );
 
@@ -461,9 +466,12 @@ serve(async (req) => {
       }
     }
 
+    // Validate the fee-inclusive amount and reconcile using Paystack's
+    // original requested amount, not the customer's gross charge.
+    const requestedAmount = getPaystackRequestedAmount(verifyData.data);
     const result = await processVerifiedPayment(
       reference,
-      verifyData.data.amount,
+      requestedAmount,
       metadata,
     );
 
