@@ -2,6 +2,7 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.39.3";
 import { clientIp } from "../_shared/client-ip.ts";
+import { getPaystackRequestedAmount } from "../_shared/paystack-amount.ts";
 
 const allowedOrigins = [
   "https://tixnaija.vercel.app",
@@ -66,7 +67,7 @@ function timingSafeEqual(a: string, b: string): boolean {
 
 async function processVerifiedPayment(
   reference: string,
-  amountPaid: number,
+  requestedAmount: number,
   metadata: any,
 ) {
   const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
@@ -134,7 +135,7 @@ async function processVerifiedPayment(
       p_buyer_email: metadata.buyerEmail,
       p_buyer_phone: metadata.buyerPhone || null,
       p_tickets: metadata.tickets,
-      p_amount_paid: amountPaid,
+      p_amount_paid: requestedAmount,
       p_payment_reference: reference,
       p_promo_code_id: metadata.promoCodeId || null,
       p_is_gift: metadata.isGift || false,
@@ -304,9 +305,33 @@ serve(async (req) => {
         );
       }
 
+      // Paystack may add its customer-paid processing fee to `amount`.
+      // `requested_amount` remains the original ticket checkout amount.
+      // Some webhook payload versions omit requested_amount, so retrieve the
+      // canonical verified transaction rather than guessing or using the gross
+      // amount in that case.
+      let amountSource = txData;
+      if (!Number.isSafeInteger(txData.requested_amount)) {
+        const fallbackRes = await fetch(
+          `https://api.paystack.co/transaction/verify/${encodeURIComponent(txData.reference)}`,
+          { headers: { Authorization: `Bearer ${paystackSecret}` } },
+        );
+        const fallbackData = await fallbackRes.json();
+        if (
+          !fallbackData.status ||
+          fallbackData.data?.status !== "success" ||
+          fallbackData.data?.reference !== txData.reference ||
+          fallbackData.data?.currency !== "NGN" ||
+          fallbackData.data?.amount !== txData.amount
+        ) {
+          throw new Error("Could not confirm Paystack's original requested amount");
+        }
+        amountSource = fallbackData.data;
+      }
+      const requestedAmount = getPaystackRequestedAmount(amountSource);
       const result = await processVerifiedPayment(
         txData.reference,
-        txData.amount,
+        requestedAmount,
         metadata,
       );
 
@@ -461,9 +486,12 @@ serve(async (req) => {
       }
     }
 
+    // Validate the fee-inclusive amount and reconcile using Paystack's
+    // original requested amount, not the customer's gross charge.
+    const requestedAmount = getPaystackRequestedAmount(verifyData.data);
     const result = await processVerifiedPayment(
       reference,
-      verifyData.data.amount,
+      requestedAmount,
       metadata,
     );
 
@@ -476,7 +504,9 @@ serve(async (req) => {
       JSON.stringify({ error: error.message || "Unknown error" }),
       {
         headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
-        status: 200,
+        // Paystack retries webhook deliveries only when it receives a
+        // non-2xx response. Never acknowledge a webhook we failed to process.
+        status: paystackSignature ? 500 : 200,
       },
     );
   }
