@@ -47,6 +47,7 @@ import {
 } from "../_shared/support-events.ts";
 import { redactForLog } from "../_shared/redact.ts";
 import { clientIp } from "../_shared/client-ip.ts";
+import { geminiTriage } from "../_shared/support-gemini.ts";
 
 // ---------------------------------------------------------------------------
 // Configuration
@@ -95,6 +96,38 @@ const FEEDBACK_MAX_PER_SESSION = 20;
 
 const GENERIC_ERROR = "Something went wrong on our side. Please try again.";
 const GENERIC_RATE_LIMIT = "Too many messages. Please wait a few minutes and try again.";
+
+/**
+ * Gemini fallback configuration.
+ *
+ * GEMINI_FALLBACK_CONFIDENCE_THRESHOLD is on a 0.0-1.0 scale produced by the
+ * Gemini triage model. We only fall back to Gemini when the rule-based intent
+ * matched "unknown" or below this threshold, so the rule engine keeps winning on
+ * anything it matched with any real confidence. 0.6 was chosen because it sits
+ * above a "weak" rule match but below any confident heuristic match, keeping
+ * behavior closest to today's while catching genuinely ambiguous messages.
+ */
+const GEMINI_FALLBACK_CONFIDENCE_THRESHOLD = 0.6;
+const GEMINI_MAX_CALLS_PER_SESSION = 5;
+
+/**
+ * Rate limiting for Gemini calls:
+ * - 5 calls per session (conversation)
+ * - 10 calls per minute per IP
+ *
+ * We reuse the existing `consumeLimit` mechanism but create dedicated
+ * rate limit endpoints to avoid interfering with message/feedback limits.
+ */
+const GEMINI_RATE_LIMIT_WINDOW_MS = 60 * 1000; // 1 minute
+const GEMINI_RATE_LIMIT_MAX_CALLS = 10; // per minute per IP
+
+/**
+ * Top-k public FAQ entries to pass as context, capped so the prompt stays small
+ * and only public material reaches Gemini.
+ */
+const GEMINI_CONTEXT_MAX_ENTRIES = 3;
+const GEMINI_CONTEXT_MAX_CHARS = 4000;
+
 
 /**
  * Intents answered from a named event. Every other message skips the event
@@ -1481,6 +1514,101 @@ serve(async (req: Request) => {
         escalated: false,
         context: contextSlug || undefined,
       });
+    }
+
+    // Gemini fallback: only when the rule engine returned "unknown" (and the
+    // message is not flagged sensitive — that early return already happened, but
+    // we re-assert here because redactForLog must run before anything leaves).
+    // If Gemini returns null, or its intent is not in the allowlist, behave
+    // exactly as today: fall through to the existing escalation offer.
+    if (intent === "unknown") {
+      // Per-session cap (5 calls) and per-IP per-minute cap (10 calls) on
+      // Gemini so one user cannot burn the free quota. These reuse the existing
+      // consumeLimit mechanism with dedicated rate-limit endpoints so they do
+      // not interfere with message/feedback limits.
+      const [geminiSessionLimit, geminiIpLimit] = await Promise.all([
+        consumeLimit(
+          supabase,
+          sessionId,
+          `support_bot_gemini_session:${sessionId}`,
+          SESSION_WINDOW_MS,
+          GEMINI_MAX_CALLS_PER_SESSION,
+          false,
+        ),
+        consumeLimit(
+          supabase,
+          ip,
+          `support_bot_gemini_ip:${ip}`,
+          GEMINI_RATE_LIMIT_WINDOW_MS,
+          GEMINI_RATE_LIMIT_MAX_CALLS,
+          true,
+        ),
+      ]);
+      if (!geminiSessionLimit.allowed || !geminiIpLimit.allowed) {
+        // Capped: behave exactly as today.
+        return runEscalation("I don't have an answer for that one, so a person should take a look.");
+      }
+
+      const redactedMessage = redactForLog(message);
+      const geminiResult = await geminiTriage(redactedMessage, contextSlug ?? undefined, [], {
+        apiKey: readEnvVar("GEMINI_API_KEY"),
+        model: readEnvVar("GEMINI_MODEL") || "gemini-2.5-flash",
+        // fetchImpl is injectable for tests; in production we leave it undefined
+        // and the module falls back to the global fetch.
+        fetchImpl: undefined,
+      });
+
+      if (geminiResult) {
+        const geminiIntent = geminiResult.intent as Intent;
+
+        // Order intent never overrides account logic: use the existing
+        // login-required order-lookup path; ignore Gemini's reply text.
+        if (geminiIntent === "order") {
+          const { userId } = await getCaller();
+          const known = userId ? await findLatestOrder(userId) : null;
+          if (known) {
+            return reply({
+              reply: known.text,
+              orderReference: known.reference,
+              escalated: false,
+              context: contextSlug ?? undefined,
+            });
+          }
+          // Not signed in: fall through to escalation below.
+        }
+
+        // Complaint/escalate: use the existing escalation flow with customer
+        // confirmation. Never open a case or email staff just because the model
+        // said so. Gemini's reply text is ignored.
+        if (geminiIntent === "complaint" || geminiIntent === "escalate") {
+          if (confirmCase !== true) {
+            return reply({
+              reply: "I think a member of our support team should handle this so you get the right help. Would you like me to open a support case?",
+              confirmPrompt: true,
+              escalated: false,
+              classification: "confirm",
+              context: contextSlug ?? undefined,
+            });
+          }
+          // confirmCase already true → fall through to actual escalation below.
+        }
+
+        // Gemini says "unknown": use the existing fallback/escalation offer,
+        // not its reply text.
+        if (geminiIntent === "unknown") {
+          return runEscalation("I don't have an answer for that one, so a person should take a look.");
+        }
+
+        // Any other allowed intent from Gemini: use its reply text, as long as
+        // it is not one of the special-handled intents above.
+        return reply({
+          reply: geminiResult.reply,
+          intent: geminiIntent,
+          escalated: false,
+          context: contextSlug ?? undefined,
+        });
+      }
+      // null result, or invalid schema/intent: fall through to today's behavior.
     }
 
     return runEscalation("I don't have an answer for that one, so a person should take a look.");

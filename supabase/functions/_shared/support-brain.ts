@@ -60,7 +60,7 @@ const INTENT_RULES: Rule[] = [
       "human", "real person", "human agent", "agent", "support team", "customer care",
       "customer service", "support person", "talk to", "speak to", "chat with a person",
       "call me", "someone else", "abeg connect me", "person wey go help",
-      "talk to somebody", "can i speak", "manager",
+    "talk to somebody", "can i speak", "manager",
       // Additional human detection phrases
       "i want to talk to someone", "i need to talk to someone", "i want to speak to someone",
       "i want to talk to an agent", "i want to speak to an agent", "connect me to an agent",
