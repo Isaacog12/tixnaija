@@ -271,7 +271,7 @@ export function PromotersTab({ events }: { events: { id: string; title: string; 
                             {p.active ? "Disable" : "Enable"}
                           </Button>
                         </div>
-                      </td>
+                      </TableCell>
                     </TableRow>
                   );
                 })
