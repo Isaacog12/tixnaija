@@ -39,7 +39,9 @@ export async function sendEmail(
     subject,
     htmlbody: htmlBody,
     ...(textBody ? { textbody: textBody } : {}),
-    ...(headers && headers.length > 0 ? { mail_format_headers: headers } : {}),
+    ...(headers && headers.length > 0
+      ? { mime_headers: Object.fromEntries(headers.map(({ name, value }) => [name, value])) }
+      : {}),
   };
 
   const res = await fetch(ZEPTOMAIL_URL, {
