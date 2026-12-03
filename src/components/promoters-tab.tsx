@@ -32,6 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const promoterSchema = z.object({
   event_id: z.string().uuid(),
@@ -187,68 +195,69 @@ export function PromotersTab({ events }: { events: { id: string; title: string; 
       </div>
 
       <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-secondary/30 text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Promoter</th>
-                <th className="px-5 py-3 font-semibold">Scope</th>
-                <th className="px-5 py-3 font-semibold">Orders</th>
-                <th className="px-5 py-3 font-semibold">Revenue</th>
-                <th className="px-5 py-3 font-semibold">Status</th>
-                <th className="px-5 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {isLoading ? (
-                <tr><td colSpan={6} className="px-5 py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : promotersData?.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary mb-4">
-                        <Users className="h-6 w-6 text-muted-foreground" />
-                      </div>
-                      <p className="font-medium text-foreground">No promoters yet</p>
-                      <p className="text-sm text-muted-foreground mt-1">Generate a link for a promoter to start tracking.</p>
+        <Table>
+          <TableHeader className="bg-secondary/30 text-muted-foreground">
+            <TableRow>
+              <TableHead className="px-5 py-3 font-semibold">Promoter</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Scope</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Orders</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Revenue</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Status</TableHead>
+              <TableHead className="px-5 py-3 font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="px-5 py-8 text-center text-muted-foreground">Loading...</TableCell>
+              </TableRow>
+            ) : promotersData?.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="px-5 py-12 text-center">
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary mb-4">
+                      <Users className="h-6 w-6 text-muted-foreground" />
                     </div>
-                  </td>
-                </tr>
-              ) : (
-                promotersData?.map((p: any) => {
-                  const promoter = Array.isArray(p.promoters) ? p.promoters[0] : p.promoters;
-                  const ticketType = Array.isArray(p.ticket_types) ? p.ticket_types[0] : p.ticket_types;
-                  
-                  const paidOrders = (p.orders || []).filter((o: any) => o.status === 'paid');
-                  const totalRevenue = paidOrders.reduce((sum: number, o: any) => sum + (o.total_kobo || 0), 0);
-                  
-                  return (
-                    <tr key={p.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="px-5 py-4">
-                        <p className="font-medium">{promoter?.name}</p>
-                        <p className="text-xs text-muted-foreground">{promoter?.contact_info || "No contact info"}</p>
-                      </td>
-                      <td className="px-5 py-4 text-muted-foreground">
-                        {ticketType ? ticketType.name : "All Tickets"}
-                      </td>
-                      <td className="px-5 py-4 font-medium">
-                        {paidOrders.length}
-                      </td>
-                      <td className="px-5 py-4 font-medium text-primary">
-                        {formatNaira(totalRevenue)}
-                      </td>
-                      <td className="px-5 py-4">
-                        {p.active ? (
-                          <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Active</Badge>
-                        ) : (
-                          <Badge variant="outline" className="bg-muted text-muted-foreground border-transparent">Inactive</Badge>
-                        )}
-                      </td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button 
-                            variant="outline" 
-                            size="sm" 
+                    <p className="font-medium text-foreground">No promoters yet</p>
+                    <p className="text-sm text-muted-foreground mt-1">Generate a link for a promoter to start tracking.</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              promotersData?.map((p: any) => {
+                const promoter = Array.isArray(p.promoters) ? p.promoters[0] : p.promoters;
+                const ticketType = Array.isArray(p.ticket_types) ? p.ticket_types[0] : p.ticket_types;
+
+                const paidOrders = (p.orders || []).filter((o: any) => o.status === 'paid');
+                const totalRevenue = paidOrders.reduce((sum: number, o: any) => sum + (o.total_kobo || 0), 0);
+
+                return (
+                  <TableRow key={p.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="px-5 py-4">
+                      <p className="font-medium">{promoter?.name}</p>
+                      <p className="text-xs text-muted-foreground">{promoter?.contact_info || "No contact info"}</p>
+                    </TableCell>
+                    <TableCell className="px-5 py-4 text-muted-foreground">
+                      {ticketType ? ticketType.name : "All Tickets"}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 font-medium">
+                      {paidOrders.length}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 font-medium text-primary">
+                      {formatNaira(totalRevenue)}
+                    </TableCell>
+                    <TableCell className="px-5 py-4">
+                      {p.active ? (
+                        <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Active</Badge>
+                      ) : (
+                        <Badge variant="outline" className="bg-muted text-muted-foreground border-transparent">Inactive</Badge>
+                      )}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button
+                          variant="outline"
+                          size="sm" 
                             onClick={() => copyToClipboard(p.id, p.event_id, p.unique_code)}
                           >
                             {copiedId === p.id ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
@@ -263,13 +272,12 @@ export function PromotersTab({ events }: { events: { id: string; title: string; 
                           </Button>
                         </div>
                       </td>
-                    </tr>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

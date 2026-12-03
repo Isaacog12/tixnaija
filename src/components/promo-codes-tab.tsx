@@ -32,6 +32,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 const promoSchema = z.object({
   event_id: z.string().uuid(),
@@ -159,77 +167,77 @@ export function PromoCodesTab({ events }: { events: { id: string; title: string 
       </div>
 
       <div className="rounded-lg border border-border bg-card shadow-sm overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm whitespace-nowrap">
-            <thead className="bg-secondary/30 text-muted-foreground">
-              <tr>
-                <th className="px-5 py-3 font-semibold">Code</th>
-                <th className="px-5 py-3 font-semibold">Event</th>
-                <th className="px-5 py-3 font-semibold">Discount</th>
-                <th className="px-5 py-3 font-semibold">Usage</th>
-                <th className="px-5 py-3 font-semibold">Status</th>
-                <th className="px-5 py-3 font-semibold text-right">Actions</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border">
-              {isLoading ? (
-                <tr><td colSpan={6} className="px-5 py-8 text-center text-muted-foreground">Loading...</td></tr>
-              ) : promos?.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="px-5 py-12 text-center">
-                    <div className="flex flex-col items-center justify-center">
-                      <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary mb-4">
-                        <Tag className="h-6 w-6 text-muted-foreground" />
-                      </div>
-                      <p className="font-medium text-foreground">No promo codes yet</p>
-                      <p className="text-sm text-muted-foreground mt-1">Create your first code to offer discounts.</p>
+        <Table>
+          <TableHeader className="bg-secondary/30 text-muted-foreground">
+            <TableRow>
+              <TableHead className="px-5 py-3 font-semibold">Code</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Event</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Discount</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Usage</TableHead>
+              <TableHead className="px-5 py-3 font-semibold">Status</TableHead>
+              <TableHead className="px-5 py-3 font-semibold text-right">Actions</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {isLoading ? (
+              <TableRow>
+                <TableCell colSpan={6} className="px-5 py-8 text-center text-muted-foreground">Loading...</TableCell>
+              </TableRow>
+            ) : promos?.length === 0 ? (
+              <TableRow>
+                <TableCell colSpan={6} className="px-5 py-12 text-center">
+                  <div className="flex flex-col items-center justify-center">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary mb-4">
+                      <Tag className="h-6 w-6 text-muted-foreground" />
                     </div>
-                  </td>
-                </tr>
-              ) : (
-                promos?.map((p) => {
-                  const isExpired = p.expires_at && new Date(p.expires_at) < new Date();
-                  const isExhausted = p.max_uses && p.times_used >= p.max_uses;
-                  let badge = <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Active</Badge>;
-                  if (!p.active) badge = <Badge variant="outline" className="bg-muted text-muted-foreground border-transparent">Disabled</Badge>;
-                  else if (isExpired) badge = <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20">Expired</Badge>;
-                  else if (isExhausted) badge = <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20">Exhausted</Badge>;
+                    <p className="font-medium text-foreground">No promo codes yet</p>
+                    <p className="text-sm text-muted-foreground mt-1">Create your first code to offer discounts.</p>
+                  </div>
+                </TableCell>
+              </TableRow>
+            ) : (
+              promos?.map((p) => {
+                const isExpired = p.expires_at && new Date(p.expires_at) < new Date();
+                const isExhausted = p.max_uses && p.times_used >= p.max_uses;
+                let badge = <Badge variant="outline" className="bg-primary/10 text-primary border-primary/20">Active</Badge>;
+                if (!p.active) badge = <Badge variant="outline" className="bg-muted text-muted-foreground border-transparent">Disabled</Badge>;
+                else if (isExpired) badge = <Badge variant="outline" className="bg-destructive/10 text-destructive border-destructive/20">Expired</Badge>;
+                else if (isExhausted) badge = <Badge variant="outline" className="bg-amber-500/10 text-amber-500 border-amber-500/20">Exhausted</Badge>;
 
-                  return (
-                    <tr key={p.id} className="hover:bg-muted/30 transition-colors">
-                      <td className="px-5 py-4 font-mono font-bold">{p.code}</td>
-                      <td className="px-5 py-4 text-muted-foreground truncate max-w-[200px]" title={p.events?.title}>
-                        {p.events?.title || "Unknown Event"}
-                      </td>
-                      <td className="px-5 py-4 font-medium text-primary">
-                        {p.discount_type === "percent" ? `${p.discount_value}%` : formatNaira(p.discount_value)}
-                      </td>
-                      <td className="px-5 py-4 text-xs">
-                        {p.times_used} {p.max_uses ? `/ ${p.max_uses}` : "uses"}
-                      </td>
-                      <td className="px-5 py-4">{badge}</td>
-                      <td className="px-5 py-4 text-right">
-                        <div className="flex items-center justify-end gap-2">
-                          <Button variant="outline" size="sm" onClick={() => openEdit(p)}>
-                            Edit
-                          </Button>
-                          <Button 
-                            variant={p.active ? "destructive" : "secondary"} 
-                            size="sm" 
-                            onClick={() => toggleStatus.mutate({ id: p.id, active: !p.active })}
-                            disabled={toggleStatus.isPending}
-                          >
+                return (
+                  <TableRow key={p.id} className="hover:bg-muted/30 transition-colors">
+                    <TableCell className="px-5 py-4 font-mono font-bold">{p.code}</TableCell>
+                    <TableCell className="px-5 py-4 text-muted-foreground truncate max-w-[200px]" title={p.events?.title}>
+                      {p.events?.title || "Unknown Event"}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 font-medium text-primary">
+                      {p.discount_type === "percent" ? `${p.discount_value}%` : formatNaira(p.discount_value)}
+                    </TableCell>
+                    <TableCell className="px-5 py-4 text-xs">
+                      {p.times_used} {p.max_uses ? `/ ${p.max_uses}` : "uses"}
+                    </TableCell>
+                    <TableCell className="px-5 py-4">{badge}</TableCell>
+                    <TableCell className="px-5 py-4 text-right">
+                      <div className="flex items-center justify-end gap-2">
+                        <Button variant="outline" size="sm" onClick={() => openEdit(p)}>
+                          Edit
+                        </Button>
+                        <Button
+                          variant={p.active ? "destructive" : "secondary"}
+                          size="sm"
+                          onClick={() => toggleStatus.mutate({ id: p.id, active: !p.active })}
+                          disabled={toggleStatus.isPending}
+                        >
                             {p.active ? "Disable" : "Enable"}
                           </Button>
                         </div>
-                      </td>
-                    </tr>
+                      </TableCell>
+                    </TableRow>
                   );
                 })
               )}
-            </tbody>
-          </table>
-        </div>
+          </TableBody>
+        </Table>
       </div>
 
       <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>

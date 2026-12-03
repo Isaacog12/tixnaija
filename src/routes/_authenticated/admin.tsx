@@ -773,7 +773,7 @@ function AdminDashboard() {
               );
             })}
           </div>
-          <div className="hidden overflow-x-auto overflow-y-auto flex-1 md:block">
+          <div className="hidden overflow-x-auto overflow-y-hidden flex-1 md:block">
             <Table>
               <TableHeader className="border-b border-border/60 bg-secondary/30">
                 {userTable.getHeaderGroups().map((headerGroup) => (
@@ -840,7 +840,7 @@ function AdminDashboard() {
               );
             })}
           </div>
-          <div className="hidden overflow-x-auto overflow-y-auto flex-1 md:block">
+          <div className="hidden overflow-x-auto overflow-y-hidden flex-1 md:block">
             <Table>
               <TableHeader className="border-b border-border/60 bg-secondary/30">
                 {eventTable.getHeaderGroups().map((headerGroup) => (
