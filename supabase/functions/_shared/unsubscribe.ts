@@ -2,15 +2,35 @@
 // supabase/functions/_shared/unsubscribe.ts
 //
 // Cryptographically signed token utility for one-click, session-less unsubscriptions.
+//
+// Prefer a dedicated signing secret. The application secret/service-role key is a
+// backward-compatible fallback for projects where the dedicated secret was never
+// configured. Both the sender and unsubscribe verifier use this same helper.
+
+function getUnsubscribeSigningSecret(): string {
+  const secret =
+    Deno.env.get("UNSUBSCRIBE_HMAC_SECRET") ??
+    Deno.env.get("APP_SECRET_KEY") ??
+    Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
+
+  if (!secret) {
+    throw new Error("Unsubscribe signing secret is not configured.");
+  }
+
+  if (!Deno.env.get("UNSUBSCRIBE_HMAC_SECRET")) {
+    console.warn(
+      "UNSUBSCRIBE_HMAC_SECRET is not configured; using the application secret fallback. Configure a dedicated secret for stronger key separation.",
+    );
+  }
+
+  return secret;
+}
 
 export async function generateUnsubscribeToken(
   email: string,
   category: string = "marketing_emails"
 ): Promise<string> {
-  const secret = Deno.env.get("UNSUBSCRIBE_HMAC_SECRET");
-  if (!secret) {
-    throw new Error("Missing UNSUBSCRIBE_HMAC_SECRET environment variable; failing closed.");
-  }
+  const secret = getUnsubscribeSigningSecret();
   const encoder = new TextEncoder();
   const key = await crypto.subtle.importKey(
     "raw",
