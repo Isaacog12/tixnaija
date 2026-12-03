@@ -1443,6 +1443,15 @@ serve(async (req: Request) => {
       return runEscalation("I'll connect you with a person.");
     }
 
+    if (intent === "joke") {
+      return reply({
+        reply: conversationalReply(message) ?? STATIC_ANSWERS.joke,
+        escalated: false,
+        classification: "playful",
+        context: contextSlug || undefined,
+      });
+    }
+
     // Events that exist but the question doesn't fit a rule: show details, then
     // let them decide whether they still want a human.
     if (referencedEvent) {

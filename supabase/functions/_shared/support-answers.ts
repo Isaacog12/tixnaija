@@ -103,6 +103,8 @@ export const STATIC_ANSWERS: Partial<Record<Intent, string>> = {
   email_change: EMAIL_CHANGE_GUIDANCE,
   trust: TRUST_GUIDANCE,
 
+  joke: "Why did the ticket go to the party early? It didn't want to miss its entry.\n\nIf you need help with an event, ticket, or order — I'm right here.",
+
   transfer:
     "You can reassign a ticket yourself before doors open and before it has been checked in. Sign in, open /tickets, find the ticket and choose Reassign Ticket, then update the attendee's name and email. If the email changes, the old QR code is invalidated and the new attendee receives the updated ticket.\n\nIf the Reassign Ticket option is missing or the event has started, say \"talk to a person\" and I'll pass it to the team.",
 };

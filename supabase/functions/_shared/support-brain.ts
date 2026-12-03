@@ -399,6 +399,17 @@ const INTENT_RULES: Rule[] = [
     weight: 10,
     phrases: ["thanks", "thank you", "thx", "well done", "god bless", "e go better", "appreciate"],
   },
+  {
+    // Explicit joke requests. These must not be mistaken for a complaint or
+    // for a request for a human, so they get their own intent.
+    intent: "joke",
+    weight: 55,
+    phrases: [
+      "tell me a joke", "tell me some jokes", "make me laugh", "say something funny",
+      "crack a joke", "got any jokes", "do you know any jokes", "i want a joke",
+      "joke please", "make me laugh please",
+    ],
+  },
 ];
 
 /**
@@ -975,7 +986,7 @@ const INFORMATIONAL_INTENTS: ReadonlySet<Intent> = new Set<Intent>([
   "delivery_confirmation", "entry", "price", "availability", "venue", "schedule",
   "listing", "past_event", "how_to_buy", "organizer", "payment", "payment_issue",
   "promo", "waitlist", "cancelled", "account", "account_delete", "email_change",
-  "ticket_email_change", "contact",
+  "ticket_email_change", "contact", "joke",
 ]);
 
 const CLASSIFIER_PATTERNS = {
