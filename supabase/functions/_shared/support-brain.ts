@@ -37,6 +37,7 @@ export type Intent =
   | "contact"
   | "greeting"
   | "thanks"
+  | "joke"
   | "unknown";
 
 export interface IntentMatch {
@@ -60,6 +61,14 @@ const INTENT_RULES: Rule[] = [
       "customer service", "support person", "talk to", "speak to", "chat with a person",
       "call me", "someone else", "abeg connect me", "person wey go help",
       "talk to somebody", "can i speak", "manager",
+      // Additional human detection phrases
+      "i want to talk to someone", "i need to talk to someone", "i want to speak to someone",
+      "i want to talk to an agent", "i want to speak to an agent", "connect me to an agent",
+      "i need an agent", "i need a support agent", "i need human help", "i need human support",
+      "i want real help", "i need real help", "this needs human attention",
+      "please talk to someone", "please speak to someone", "please get me someone",
+      "need support person", "put me through", "transfer me to person",
+      "find a person", "get a person",
     ],
   },
   {
@@ -404,6 +413,22 @@ const TRAINING_ADDITIONS: Partial<Record<Intent, string[]>> = {
     "connect me to support", "connect me to an agent", "i need a person", "please send a person",
     "human support", "care agent", "talk to support", "speak with someone", "speak to someone",
     "chat to an agent",
+    // Additional urgent and contextual human requests
+    "i need real help", "this is urgent", "can you call me", "please connect me",
+    "i want to speak to someone", "i need assistance", "this is important",
+    "i need a real person", "help me", "i need help now",
+    "abeg make una help", "i no understand", "complicated matter",
+    // Conversation control requests that need a person to proceed
+    "make i talk to someone", "make i talk to person", "make i talk human",
+    "make i start from beginning", "make we start from beginning",
+    "make we begin again", "restart the conversation",
+    "i don forget", "i don remember", "refresh my memory", "what was i saying",
+    "continue from where we stop", "where we stop",
+    // Explicit human request phrases
+    "put me through", "transfer me to person", "i want to talk to human",
+    "i want to speak to human", "i want to talk to agent", "i want to speak to agent",
+    "find a person", "get a person", "need a human", "need a person now",
+    "need human help", "need real human", "need real person", "need support person",
   ],
   fraud: [
     "fake ticket", "fake website", "they scammed me", "i got scammed", "dem don scam",
@@ -791,7 +816,7 @@ const VALID_INTENTS = new Set<Intent>([
   "listing", "past_event", "how_to_buy", "organizer", "payment", "payment_issue",
   "promo", "waitlist", "cancelled", "about", "capabilities", "account",
   "account_delete", "email_change", "ticket_email_change", "app", "technical",
-  "contact", "greeting", "thanks", "unknown",
+  "contact", "greeting", "thanks", "joke", "unknown",
 ]);
 
 export function isIntent(value: string): value is Intent {
