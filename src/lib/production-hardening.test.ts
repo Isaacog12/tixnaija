@@ -13,7 +13,7 @@ describe("production hardening regressions", () => {
     expect(sql).toContain("REVOKE ALL ON FUNCTION public.process_checkout");
     expect(sql).toContain("FROM PUBLIC, anon, authenticated");
     expect(sql).toContain("TO service_role");
-    expect(sql).toContain("p_amount_paid <> v_computed_total");
+    expect(sql).toContain("p_amount_paid::numeric <> v_computed_total");
   });
 
   it("validates event ownership, ticket quantity, sale window, and inventory in SQL", () => {

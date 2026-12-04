@@ -13,6 +13,17 @@ function timingSafeEqual(left: string, right: string): boolean {
   return difference === 0;
 }
 
+/**
+ * Authorize a cron job or a user with specific roles.
+ *
+ * IMPORTANT: The cron secret MUST be the same in TWO places:
+ * 1. Edge Function environment variable: CRON_SECRET (set via `supabase secrets set CRON_SECRET=...`)
+ * 2. Supabase Vault secret: tixnaija_cron_secret (set via SQL or dashboard)
+ *
+ * The cron job (pg_cron) reads from Vault and sends as x-cron-secret header.
+ * This function checks against the Edge Function env var.
+ * If they differ, cron jobs will get 401 Unauthorized.
+ */
 export async function authorizeCronOrRoles(
   req: Request,
   allowedRoles: string[] = [],
@@ -23,14 +34,20 @@ export async function authorizeCronOrRoles(
     req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "").trim() ??
     "";
 
+  // Check cron secret first (for pg_cron jobs)
   if (cronSecret && suppliedSecret && timingSafeEqual(cronSecret, suppliedSecret)) {
     return { ok: true };
   }
 
-  if (allowedRoles.length === 0) {
-    return cronSecret
-      ? { ok: false, status: 401, error: "Unauthorized" }
-      : { ok: false, status: 503, error: "CRON_SECRET is not configured" };
+  // If no cron secret configured at all, give a clear error
+  if (!cronSecret && allowedRoles.length === 0) {
+    return { ok: false, status: 503, error: "CRON_SECRET is not configured in Edge Function environment" };
+  }
+
+  // If cron secret is configured but doesn't match, it's an auth failure
+  // (don't fall through to role check for cron requests)
+  if (suppliedSecret && cronSecret) {
+    return { ok: false, status: 401, error: "Invalid cron secret — check that Vault tixnaija_cron_secret matches Edge Function CRON_SECRET" };
   }
 
   const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "").trim();

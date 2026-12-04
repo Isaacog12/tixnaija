@@ -311,23 +311,53 @@ serve(async (req) => {
       // canonical verified transaction rather than guessing or using the gross
       // amount in that case.
       let amountSource = txData;
+      let fallbackFailed = false;
       if (!Number.isSafeInteger(txData.requested_amount)) {
-        const fallbackRes = await fetch(
-          `https://api.paystack.co/transaction/verify/${encodeURIComponent(txData.reference)}`,
-          { headers: { Authorization: `Bearer ${paystackSecret}` } },
-        );
-        const fallbackData = await fallbackRes.json();
-        if (
-          !fallbackData.status ||
-          fallbackData.data?.status !== "success" ||
-          fallbackData.data?.reference !== txData.reference ||
-          fallbackData.data?.currency !== "NGN" ||
-          fallbackData.data?.amount !== txData.amount
-        ) {
-          throw new Error("Could not confirm Paystack's original requested amount");
+        try {
+          const fallbackRes = await fetch(
+            `https://api.paystack.co/transaction/verify/${encodeURIComponent(txData.reference)}`,
+            { headers: { Authorization: `Bearer ${paystackSecret}` } },
+          );
+          const fallbackData = await fallbackRes.json();
+          if (
+            !fallbackData.status ||
+            fallbackData.data?.status !== "success" ||
+            fallbackData.data?.reference !== txData.reference ||
+            fallbackData.data?.currency !== "NGN" ||
+            fallbackData.data?.amount !== txData.amount
+          ) {
+            console.error("Fallback verification failed: data mismatch", {
+              reference: txData.reference,
+              fallbackData,
+            });
+            fallbackFailed = true;
+          } else {
+            amountSource = fallbackData.data;
+          }
+        } catch (fallbackErr) {
+          console.error("Fallback verification error:", fallbackErr);
+          fallbackFailed = true;
         }
-        amountSource = fallbackData.data;
       }
+
+      // If fallback failed, we still acknowledge the webhook (return 200) so Paystack
+      // doesn't retry endlessly. The payment_event is already recorded with the
+      // gross amount. A reconciliation job will handle order creation.
+      if (fallbackFailed) {
+        console.warn("Webhook acknowledged but order creation deferred — fallback verification failed", {
+          reference: txData.reference,
+          grossAmount: txData.amount,
+        });
+        return new Response(JSON.stringify({
+          success: true,
+          deferred: true,
+          message: "Payment recorded; order creation will be retried by reconciliation job"
+        }), {
+          headers: { ...getCorsHeaders(req), "Content-Type": "application/json" },
+          status: 200,
+        });
+      }
+
       const requestedAmount = getPaystackRequestedAmount(amountSource);
       const result = await processVerifiedPayment(
         txData.reference,
