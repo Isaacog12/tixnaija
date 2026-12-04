@@ -64,40 +64,7 @@ $$;
 REVOKE ALL ON FUNCTION public.get_cron_job_status() FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.get_cron_job_status() TO service_role;
 
--- ============================================================
--- OPTIONAL: Cron job to run health check every 5 minutes
--- (for external uptime monitoring like UptimeRobot, Better Uptime, etc.)
--- ============================================================
-/*
-CREATE EXTENSION IF NOT EXISTS pg_cron;
-CREATE EXTENSION IF NOT EXISTS pg_net;
-
-DO $$
-DECLARE
-  v_job record;
-BEGIN
-  FOR v_job IN
-    SELECT jobid FROM cron.job WHERE jobname = 'health_check'
-  LOOP
-    PERFORM cron.unschedule(v_job.jobid);
-  END LOOP;
-END;
-$$;
-
-SELECT cron.schedule(
-  'health_check',
-  '*/5 * * * *',
-  $job$
-    SELECT net.http_post(
-      url := 'https://bjijftxksykbjknbleul.supabase.co/functions/v1/health-check',
-      headers := jsonb_build_object('x-cron-secret', secret.decrypted_secret),
-      body := '{}'::jsonb
-    )
-    FROM vault.decrypted_secrets AS secret
-    WHERE secret.name = 'tixnaija_cron_secret';
-  $job$
-);
-*/
-
 -- Note: Health check endpoint is public (no auth) so external monitors can call it.
 -- If you want to protect it, add authorization similar to other functions.
+-- To schedule periodic health checks via pg_cron (optional), run:
+-- SELECT cron.schedule('health_check', '*/5 * * * *', $$ SELECT net.http_post(url := 'https://bjijftxksykbjknbleul.supabase.co/functions/v1/health-check', headers := jsonb_build_object('x-cron-secret', secret.decrypted_secret), body := '{}'::jsonb) FROM vault.decrypted_secrets AS secret WHERE secret.name = 'tixnaija_cron_secret'; $$);
