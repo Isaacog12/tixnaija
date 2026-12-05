@@ -281,6 +281,20 @@ function AdminDashboard() {
     onError: (e: Error) => toast.error(e.message),
   });
 
+  const adminRoleMutation = useMutation({
+    mutationFn: async ({ userId, grant }: { userId: string; grant: boolean }) => {
+      const { error } = await supabase.rpc(grant ? "admin_set_admin_role" : "admin_remove_admin_role", {
+        p_user_id: userId,
+      });
+      if (error) throw error;
+    },
+    onSuccess: (_, variables) => {
+      toast.success(variables.grant ? "Admin role granted." : "Admin role removed.");
+      qc.invalidateQueries({ queryKey: ["admin-users"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
 
   const filteredUsers = useMemo(() => {
     return (users ?? []).filter((u) => {
@@ -395,6 +409,26 @@ function AdminDashboard() {
                     >
                       <ShieldCheck className="mr-2 h-4 w-4" />
                       <span className="font-medium">Grant Customer Care</span>
+                    </DropdownMenuItem>
+                  )}
+
+                  {/* Admin Role Management */}
+                  <DropdownMenuSeparator className="mx-2" />
+                  {u.roles.includes("admin") ? (
+                    <DropdownMenuItem
+                      className="text-destructive focus:text-destructive focus:bg-destructive/10 rounded-xl px-3 py-2 cursor-pointer"
+                      onClick={() => adminRoleMutation.mutate({ userId: u.id, grant: false })}
+                    >
+                      <ShieldOff className="mr-2 h-4 w-4" />
+                      <span className="font-medium">Remove Admin</span>
+                    </DropdownMenuItem>
+                  ) : (
+                    <DropdownMenuItem
+                      className="text-purple-500 focus:text-purple-500 focus:bg-purple-500/10 rounded-xl px-3 py-2 cursor-pointer"
+                      onClick={() => adminRoleMutation.mutate({ userId: u.id, grant: true })}
+                    >
+                      <ShieldCheck className="mr-2 h-4 w-4" />
+                      <span className="font-medium">Make Admin</span>
                     </DropdownMenuItem>
                   )}
 
