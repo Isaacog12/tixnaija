@@ -1834,6 +1834,14 @@ export type Database = {
         Args: { p_email: string; p_reason?: string }
         Returns: undefined
       }
+      admin_set_admin_role: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
+      admin_remove_admin_role: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       admin_set_customer_care_role: {
         Args: { p_grant: boolean; p_user_id: string }
         Returns: Json
