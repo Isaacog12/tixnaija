@@ -104,34 +104,51 @@ async function fetchAdminStats() {
   };
 }
 
-async function fetchAdminUsers() {
-  const profiles = await fetchAllRows((from, to) =>
-    supabase
-      .from("profiles")
-      .select("id, full_name, created_at, suspended, is_verified_organizer, organizer_slug")
-      .order("created_at", { ascending: false })
-      .order("id")
-      .range(from, to),
-  );
+type AdminUser = {
+  id: string;
+  full_name: string;
+  email: string;
+  created_at: string;
+  suspended: boolean;
+  is_verified_organizer: boolean;
+  organizer_slug: string | null;
+  roles: string[];
+};
 
-  const allRoles = await fetchAllRows((from, to) =>
-    supabase.from("user_roles").select("user_id, role").order("user_id").order("role").range(from, to),
-  );
+async function fetchAdminUsers(): Promise<AdminUser[]> {
+  // Use the admin-list-users edge function which bypasses RLS via service role
+  const { data: { session } } = await supabase.auth.getSession();
+  const accessToken = session?.access_token;
 
-  const roleMap = new Map<string, string[]>();
-  for (const r of (allRoles as any[]) ?? []) {
-    if (!roleMap.has(r.user_id)) roleMap.set(r.user_id, []);
-    roleMap.get(r.user_id)!.push(r.role);
+  if (!accessToken) {
+    throw new Error("No active session");
   }
 
-  return (profiles ?? []).map((p: any) => ({
-    id: p.id as string,
-    full_name: (p.full_name ?? "") as string,
-    created_at: p.created_at as string,
-    suspended: (p.suspended ?? false) as boolean,
-    is_verified_organizer: (p.is_verified_organizer ?? false) as boolean,
-    organizer_slug: (p.organizer_slug ?? null) as string | null,
-    roles: roleMap.get(p.id) ?? ["attendee"],
+  const baseUrl = import.meta.env.VITE_SUPABASE_URL;
+  const response = await fetch(`${baseUrl}/functions/v1/admin-list-users`, {
+    method: "GET",
+    headers: {
+      "Authorization": `Bearer ${accessToken}`,
+      "Content-Type": "application/json",
+    },
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: "Failed to fetch users" }));
+    throw new Error(error.error || "Failed to fetch users");
+  }
+
+  const { users } = await response.json();
+
+  return (users ?? []).map((u: any): AdminUser => ({
+    id: u.id as string,
+    full_name: u.full_name as string,
+    email: u.email ?? "",
+    created_at: u.created_at as string,
+    suspended: u.suspended ?? false,
+    is_verified_organizer: u.is_verified_organizer ?? false,
+    organizer_slug: u.organizer_slug ?? null,
+    roles: u.roles ?? ["attendee"],
   }));
 }
 

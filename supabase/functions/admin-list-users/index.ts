@@ -68,7 +68,7 @@ serve(async (req) => {
     // 3. Fetch all profiles + roles via service role (bypasses RLS)
     const { data: profiles } = await adminClient
       .from("profiles")
-      .select("id, full_name, created_at, suspended")
+      .select("id, full_name, created_at, suspended, is_verified_organizer, organizer_slug")
       .order("created_at", { ascending: false })
       .limit(100);
 
@@ -92,6 +92,8 @@ serve(async (req) => {
         full_name: (profile as any).full_name ?? "",
         created_at: (profile as any).created_at ?? authUser.created_at,
         suspended: (profile as any).suspended ?? false,
+        is_verified_organizer: (profile as any).is_verified_organizer ?? false,
+        organizer_slug: (profile as any).organizer_slug ?? null,
         roles: roleMap.get(authUser.id) ?? ["attendee"],
       };
     });
