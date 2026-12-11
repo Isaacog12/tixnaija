@@ -808,7 +808,7 @@ function AdminDashboard() {
               />
             </div>
           </div>
-          <div className="grid gap-3 p-3 md:hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain grid content-start gap-3 p-3 md:hidden">
             {usersLoading ? (
               <div className="py-8 text-center text-sm text-muted-foreground">Loading users…</div>
             ) : userTable.getRowModel().rows.map((row) => {
@@ -824,7 +824,7 @@ function AdminDashboard() {
               );
             })}
           </div>
-          <div className="hidden overflow-x-auto overflow-y-hidden flex-1 md:block">
+          <div className="hidden min-h-0 flex-1 overflow-x-auto overflow-y-auto overscroll-contain md:block">
             <Table>
               <TableHeader className="border-b border-border/60 bg-secondary/30">
                 {userTable.getHeaderGroups().map((headerGroup) => (
