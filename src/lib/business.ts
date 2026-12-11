@@ -12,8 +12,8 @@
 export const BUSINESS_DETAILS = {
   platformName: "TixNaija",
   supportEmail: "tixnaijaapp@gmail.com",
-  supportPhone: "+234 901 127 5275",
-  whatsappPhone: "+234 901 127 5275",
+  supportPhone: "+234 915 271 9288",
+  whatsappPhone: "+234 915 271 9288",
   // Optional legal fields to be added post-registration:
   // legalName: undefined,
   // rcNumber: undefined,

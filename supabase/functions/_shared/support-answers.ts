@@ -11,7 +11,7 @@ import type { Intent } from "./support-brain.ts";
 
 // Server-side only. Never accepted from the client.
 export const PUBLIC_SUPPORT_ADDRESS = "tixnaijaapp@gmail.com";
-export const PUBLIC_SUPPORT_PHONE = "+234 901 127 5275";
+export const PUBLIC_SUPPORT_PHONE = "+234 915 271 9288";
 export const SUPPORT_HOURS = "Mon-Fri, 9am-6pm WAT";
 
 // Quoted from /refunds — policy only, never a promise about one customer.

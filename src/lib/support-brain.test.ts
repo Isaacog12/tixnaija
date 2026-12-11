@@ -339,7 +339,7 @@ describe("answer catalogue", () => {
     expect(STATIC_ANSWERS.transfer).toContain("Reassign Ticket");
     expect(STATIC_ANSWERS.app).toContain("/Tixnaija.apk");
     expect(STATIC_ANSWERS.app).not.toContain("/download");
-    expect(STATIC_ANSWERS.contact).toContain("+234 901 127 5275");
+    expect(STATIC_ANSWERS.contact).toContain("+234 915 271 9288");
     expect(STATIC_ANSWERS.contact).toContain("9am-6pm WAT");
     expect(STATIC_ANSWERS.organizer).toContain("10% platform fee");
     expect(STATIC_ANSWERS.organizer).toContain("Paystack subaccount");

@@ -1,27 +1,16 @@
-import { QueryClient } from "@tanstack/react-query";
-import { createRouter } from "@tanstack/react-router";
-import { routeTree } from "./routeTree.gen";
+// src/router.tsx
+import * as Sentry from "@sentry/tanstackstart-react";
+import { createRouter } from '@tanstack/react-router'
 
+// Create a new router instance
 export const getRouter = () => {
-  const queryClient = new QueryClient({
-    defaultOptions: {
-      queries: {
-        // Data is fresh for 60 s (1 min) — significantly reduces DB load during high traffic
-        staleTime: 60_000,
-        // Keep unused cache for 10 minutes before garbage-collecting
-        gcTime: 10 * 60_000,
-        // Only retry once on failure (default is 3 — hammers the network on hard errors)
-        retry: 1,
-      },
-    },
-  });
+  const router = createRouter();
 
-  const router = createRouter({
-    routeTree,
-    context: { queryClient },
-    scrollRestoration: true,
-    defaultPreloadStaleTime: 0,
-  });
+  if (!router.isServer) {
+    Sentry.addIntegration(
+      Sentry.tanstackRouterBrowserTracingIntegration(router)
+    );
+  }
 
   return router;
-};
+}

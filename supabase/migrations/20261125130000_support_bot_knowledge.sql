@@ -107,7 +107,7 @@ VALUES
   (
     'Support contact and opening hours',
     'general',
-    $answer$Email tixnaijaapp@gmail.com or call +234 901 127 5275, Monday to Friday, 9am–6pm WAT. For an event-specific question, the organizer's contact is also listed on the event page.$answer$,
+    $answer$Email tixnaijaapp@gmail.com or call +234 915 271 9288, Monday to Friday, 9am–6pm WAT. For an event-specific question, the organizer's contact is also listed on the event page.$answer$,
     ARRAY['how to contact support', 'support opening hours', 'customer care number', 'official support email']
   )
 ON CONFLICT (title) DO UPDATE SET
