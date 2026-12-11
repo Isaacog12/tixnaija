@@ -18,6 +18,7 @@ ON public.support_bot_knowledge (title);
 
 ALTER TABLE public.support_bot_knowledge ENABLE ROW LEVEL SECURITY;
 
+
 DROP POLICY IF EXISTS "Staff can view bot knowledge" ON public.support_bot_knowledge;
 CREATE POLICY "Staff can view bot knowledge"
 ON public.support_bot_knowledge FOR SELECT TO authenticated
