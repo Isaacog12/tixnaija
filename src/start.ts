@@ -1,7 +1,3 @@
-import {
-  sentryGlobalFunctionMiddleware,
-  sentryGlobalRequestMiddleware,
-} from "@sentry/tanstackstart-react";
 import { createStart, createMiddleware } from "@tanstack/react-start";
 import { createCsrfMiddleware } from "@tanstack/react-start";
 
@@ -28,6 +24,6 @@ const errorMiddleware = createMiddleware().server(async ({ next }) => {
 });
 
 export const startInstance = createStart(() => ({
-  functionMiddleware: [sentryGlobalFunctionMiddleware, attachSupabaseAuth],
-  requestMiddleware: [sentryGlobalRequestMiddleware, errorMiddleware],
+  functionMiddleware: [attachSupabaseAuth],
+  requestMiddleware: [errorMiddleware],
 }));
