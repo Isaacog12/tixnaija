@@ -5,7 +5,6 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
-import { sentryTanstackStart } from "@sentry/tanstackstart-react/vite";
 import { visualizer } from "rollup-plugin-visualizer";
 import path from "path";
 
@@ -23,11 +22,6 @@ export default defineConfig({
     },
     plugins: [
       visualizer({ filename: "stats.html", gzipSize: true, template: "treemap" }) as any,
-      sentryTanstackStart({
-        org: "tixnaija",
-        project: "javascript-tanstackstart-react",
-        authToken: process.env.SENTRY_AUTH_TOKEN,
-      }),
     ],
     optimizeDeps: {
       exclude: ["@tanstack/start-storage-context", "node:async_hooks"],
