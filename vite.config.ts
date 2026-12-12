@@ -6,7 +6,6 @@
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 import { visualizer } from "rollup-plugin-visualizer";
-import path from "path";
 
 export default defineConfig({
   vite: {
@@ -15,16 +14,11 @@ export default defineConfig({
     // logs "Both esbuild and oxc options were set. oxc options will be used and
     // esbuild options will be ignored."), so an `esbuild.drop` entry only failed
     // the type check while doing nothing at all.
-    resolve: {
-      alias: {
-        "node:async_hooks": path.resolve("./src/lib/empty-mock.ts"),
-      },
-    },
     plugins: [
       visualizer({ filename: "stats.html", gzipSize: true, template: "treemap" }) as any,
     ],
     optimizeDeps: {
-      exclude: ["@tanstack/start-storage-context", "node:async_hooks"],
+      exclude: ["@tanstack/start-storage-context"],
       include: [
         "react",
         "react-dom",
@@ -55,7 +49,7 @@ export default defineConfig({
     },
     ssr: {
       noExternal: ["@tanstack/start"],
-      external: ["node:async_hooks"],
+
     },
   },
   tanstackStart: {
