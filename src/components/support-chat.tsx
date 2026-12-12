@@ -195,7 +195,8 @@ export function SupportChat() {
   }, [context]);
 
   useEffect(() => {
-    storeText(ORDER_KEY, orderRef);
+    if (orderRef) storeText(ORDER_KEY, orderRef);
+    else sessionStorage.removeItem(ORDER_KEY);
   }, [orderRef]);
 
   useEffect(() => {

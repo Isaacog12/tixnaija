@@ -10,6 +10,28 @@ const corsHeaders = {
   "Access-Control-Allow-Methods": "POST, GET, OPTIONS",
 };
 
+function timingSafeEqual(left: string, right: string): boolean {
+  const leftBytes = new TextEncoder().encode(left);
+  const rightBytes = new TextEncoder().encode(right);
+  if (leftBytes.length !== rightBytes.length) return false;
+
+  let difference = 0;
+  for (let index = 0; index < leftBytes.length; index++) {
+    difference |= leftBytes[index] ^ rightBytes[index];
+  }
+  return difference === 0;
+}
+
+/** Escape untrusted text before interpolating it into the alert email HTML. */
+function escapeHtml(value: unknown): string {
+  return String(value ?? "")
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
 interface AlertConfig {
   // Alert if payment_events has unmatched successful charges older than this
   unmatchedPaymentThresholdMinutes: number;
@@ -46,7 +68,7 @@ serve(async (req: Request) => {
     req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "").trim() ??
     "";
 
-  if (!cronSecret || !suppliedSecret || cronSecret !== suppliedSecret) {
+  if (!cronSecret || !suppliedSecret || !timingSafeEqual(cronSecret, suppliedSecret)) {
     return new Response(JSON.stringify({ error: "Unauthorized" }), {
       status: 401,
       headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -209,23 +231,23 @@ serve(async (req: Request) => {
         const htmlBody = `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; max-width: 700px; margin: 0 auto; padding: 24px;">
             <h1 style="color: #dc2626; margin-bottom: 16px;">⚠️ TixNaija Monitoring Alert</h1>
-            <p style="font-size: 16px; line-height: 1.6;"><strong>${alert.message}</strong></p>
+            <p style="font-size: 16px; line-height: 1.6;"><strong>${escapeHtml(alert.message)}</strong></p>
             <table style="width: 100%; border-collapse: collapse; margin-top: 16px;">
               <thead>
                 <tr style="background: #f3f4f6;">
-                  ${alert.details[0] ? Object.keys(alert.details[0]).map(k => `<th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">${k}</th>`).join("") : ""}
+                  ${alert.details[0] ? Object.keys(alert.details[0]).map(k => `<th style="padding: 8px; text-align: left; border-bottom: 2px solid #e5e7eb;">${escapeHtml(k)}</th>`).join("") : ""}
                 </tr>
               </thead>
               <tbody>
                 ${alert.details.slice(0, 20).map(row => `
                   <tr style="border-bottom: 1px solid #e5e7eb;">
-                    ${Object.values(row).map(v => `<td style="padding: 8px;">${v}</td>`).join("")}
+                    ${Object.values(row).map(v => `<td style="padding: 8px;">${escapeHtml(v)}</td>`).join("")}
                   </tr>
                 `).join("")}
               </tbody>
             </table>
             <p style="margin-top: 24px; color: #6b7280; font-size: 14px;">
-              Alert type: ${alert.type} | Time: ${now.toISOString()} | Environment: ${Deno.env.get("ENVIRONMENT") || "production"}
+              Alert type: ${escapeHtml(alert.type)} | Time: ${now.toISOString()} | Environment: ${escapeHtml(Deno.env.get("ENVIRONMENT") || "production")}
             </p>
           </div>
         `;
