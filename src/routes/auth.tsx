@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 import { motion, AnimatePresence } from "motion/react";
 
@@ -21,9 +22,28 @@ export const Route = createFileRoute("/auth")({
 function AuthPage() {
   const { mode, redirect } = Route.useSearch();
   const isSignUp = mode === "signup";
+  const [hydrated, setHydrated] = useState(false);
+
+  useEffect(() => {
+    setHydrated(true);
+  }, []);
 
   useRedirectIfAuthenticated(redirect);
   useHashErrorHandler();
+
+  // Auth widgets include browser-managed form state and animation primitives.
+  // Keep the server HTML and the first browser render identical, then mount
+  // the interactive form after hydration to prevent React #418 on /auth.
+  if (!hydrated) {
+    return (
+      <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-zinc-50/50 px-4 py-6 pt-safe pb-safe font-sans dark:bg-background sm:px-6 sm:py-10">
+        <div className="relative w-full max-w-[460px] rounded-2xl border border-white bg-white/75 p-8 text-center shadow-[0_8px_40px_rgb(0,0,0,0.04)] dark:border-white/10 dark:bg-white/[0.04] dark:shadow-2xl sm:rounded-3xl sm:p-10">
+          <div className="mx-auto mb-5 h-9 w-9 animate-spin rounded-full border-2 border-zinc-300 border-t-zinc-800 dark:border-white/15 dark:border-t-white" aria-hidden="true" />
+          <p className="text-sm text-zinc-500 dark:text-white/60">Preparing secure sign in…</p>
+        </div>
+      </div>
+    );
+  }
 
   // Liquid Transition Settings
   const variants = {
