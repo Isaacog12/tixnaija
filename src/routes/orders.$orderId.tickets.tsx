@@ -223,11 +223,11 @@ function OrderTicketsPage() {
   }, [shouldDownload, data, isLoading, isError]);
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
       
       <section className="border-b border-border/60">
-        <div className="mx-auto max-w-4xl px-4 pb-8 pt-6 sm:px-6 md:pb-10">
+        <div className="mx-auto w-full max-w-5xl px-4 pb-8 pt-6 sm:px-6 md:pb-12 md:pt-8">
           <BackButton />
           {guestCredentials && (
             <Button asChild variant="ghost" size="sm" className="-ml-2 mt-2 text-muted-foreground">
