@@ -780,7 +780,7 @@ function TicketsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-12 md:py-20 min-h-dvh">
+    <div className="mx-auto min-h-dvh w-full max-w-6xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
       <div className="mb-10 border-b border-border/60 pb-8">
         <BackButton />
         <div className="mt-6 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
