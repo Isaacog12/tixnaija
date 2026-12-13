@@ -57,7 +57,7 @@ function SingleTicketPage() {
   }, [ticket, isLoading, isError]);
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
 
       <section className="border-b border-border/60">
