@@ -24,6 +24,7 @@ import {
   Search,
   CheckCircle,
   AlertCircle,
+  Bell,
 } from "lucide-react";
 import { toast } from "@/lib/toast";
 import { supabase } from "@/integrations/supabase/client";
