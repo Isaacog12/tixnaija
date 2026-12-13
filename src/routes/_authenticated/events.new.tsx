@@ -532,7 +532,7 @@ function NewEventPage() {
       </div>
 
       {/* Stepper */}
-      <div className="mb-14 flex w-full max-w-2xl mx-auto items-start px-1 sm:items-center sm:px-4">
+      <div className="mb-10 flex w-full max-w-2xl mx-auto items-start px-1 sm:mb-14 sm:items-center sm:px-4">
         {STEPS.map((label, idx) => {
           const stepNum = idx + 1;
           const isActive = stepNum === step;
