@@ -80,7 +80,7 @@ function AdminBannersPage() {
   }
 
   if (isLoading) {
-    return <div className="mx-auto max-w-4xl px-4 py-10">Loading banners...</div>;
+    return <div className="mx-auto w-full max-w-5xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8">Loading banners...</div>;
   }
 
   return (
