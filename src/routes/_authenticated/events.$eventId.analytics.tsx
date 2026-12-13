@@ -107,7 +107,7 @@ function EventAnalyticsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-5xl px-4 py-10 space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="mx-auto w-full max-w-6xl px-4 py-7 sm:px-6 sm:py-10 lg:px-8 lg:py-12 space-y-7 sm:space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-500">
       <div className="flex items-center gap-4 mb-2">
         <BackButton />
         <h1 className="font-display text-3xl md:text-4xl">{data.event.title} - Analytics</h1>
