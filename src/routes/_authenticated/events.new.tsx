@@ -520,7 +520,7 @@ function NewEventPage() {
   );
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-10 pb-32">
+    <div className="mx-auto w-full max-w-5xl px-4 py-7 pb-28 sm:px-6 sm:py-10 sm:pb-32 lg:px-8">
       <div className="mb-12">
         <div className="flex items-center gap-4 mb-2">
           <BackButton />
