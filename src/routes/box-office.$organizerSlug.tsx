@@ -60,7 +60,7 @@ function BoxOfficePage() {
   const bannerImage = profile.banner_url || profile.avatar_url;
 
   return (
-    <div className="min-h-dvh bg-background flex flex-col">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background">
       <SiteNav />
       <div className="flex-1 pb-20">
         {/* Banner */}
