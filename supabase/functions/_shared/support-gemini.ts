@@ -62,7 +62,7 @@ const ALLOWED_INTENTS: ReadonlySet<string> = new Set([
   "unknown",
 ]);
 
-function buildPrompt(redactedMessage: string, context: string, history: string[]): string {
+function buildPrompt(redactedMessage: string, context: string | undefined, history: string[]): string {
   const contextText = context ? `\nEvent context: ${context}` : "";
   const historyText = history.length > 0 ? `\nRecent conversation: ${history.join(" | ")}` : "";
   return `You are the TixNaija support assistant fallback triage model.
