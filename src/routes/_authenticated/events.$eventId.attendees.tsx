@@ -221,7 +221,7 @@ function AttendeesPage() {
         </div>
       </section>
 
-      <div className="mx-auto max-w-7xl px-4 pb-32">
+      <div className="mx-auto w-full max-w-7xl px-4 pb-28 sm:px-6 sm:pb-32 lg:px-8">
         <div className="flex flex-col sm:flex-row gap-4 justify-between mb-8">
           <div className="relative w-full max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
