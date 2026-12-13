@@ -125,7 +125,7 @@ function NotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-4xl px-4 py-12 md:py-20 min-h-dvh">
+    <div className="mx-auto min-h-dvh w-full max-w-4xl overflow-x-clip px-4 py-8 sm:px-6 sm:py-12 lg:px-8 lg:py-16">
       <div className="flex flex-col gap-6 sm:flex-row sm:items-end sm:justify-between mb-12">
         <div className="relative z-10">
           <div className="inline-flex items-center gap-2 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-bold uppercase tracking-widest text-primary mb-4 shadow-sm">
@@ -255,7 +255,7 @@ function NotificationsPage() {
             )}
           </div>
         ) : (
-          <div className="flex flex-col items-center justify-center rounded-[2.5rem] border border-dashed border-border/60 bg-card/40 py-24 px-6 text-center shadow-sm max-w-3xl mx-auto mt-8">
+          <div className="flex flex-col items-center justify-center rounded-2xl border border-dashed border-border/60 bg-card/40 py-24 px-6 text-center shadow-sm max-w-3xl mx-auto mt-8">
             <div className="flex h-24 w-24 items-center justify-center rounded-full bg-secondary/50 mb-8 relative">
               <Bell className="h-10 w-10 text-muted-foreground/50" />
             </div>
