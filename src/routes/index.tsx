@@ -41,11 +41,26 @@ export const Route = createFileRoute("/")({
 
 /** Sunday 00:00 → next Sunday 00:00 (exclusive): the week the user is living in. */
 function weekBounds(reference: Date) {
-  const start = new Date(reference);
-  start.setHours(0, 0, 0, 0);
-  start.setDate(start.getDate() - start.getDay());
-  const end = new Date(start);
-  end.setDate(end.getDate() + 7);
+  // Resolve the calendar day in Lagos explicitly. Vercel commonly runs in UTC,
+  // while visitors' browsers may run in Africa/Lagos; using local setHours /
+  // getDay here would produce different serialized week bounds across SSR.
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: EVENT_ZONE,
+    year: "numeric",
+    month: "numeric",
+    day: "numeric",
+  }).formatToParts(reference);
+  const value = (type: string) => Number(parts.find((part) => part.type === type)?.value);
+  const year = value("year");
+  const month = value("month");
+  const day = value("day");
+  const calendarDay = Date.UTC(year, month - 1, day);
+  const sunday = calendarDay - new Date(calendarDay).getUTCDay() * 24 * 60 * 60 * 1000;
+
+  // Lagos is UTC+1 year-round. These instants represent Sunday 00:00 and the
+  // following Sunday 00:00 in the event timezone.
+  const start = new Date(sunday - 60 * 60 * 1000);
+  const end = new Date(start.getTime() + 7 * 24 * 60 * 60 * 1000);
   return { start, end };
 }
 
@@ -119,13 +134,26 @@ function formatEventDate(iso: string) {
 
 /** "5–11 Nov", or "29 Nov – 5 Dec" when the week straddles two months. */
 function formatWeekRange(startISO: string, endISO: string) {
-  const start = new Date(startISO);
-  const last = new Date(new Date(endISO).getTime() - 1);
-  const month = (d: Date) => d.toLocaleString("en-NG", { month: "short" });
-  if (start.getMonth() === last.getMonth()) {
-    return `${start.getDate()}–${last.getDate()} ${month(last)}`;
+  const formatter = new Intl.DateTimeFormat("en-NG", {
+    timeZone: EVENT_ZONE,
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+  const partsFor = (date: Date) => {
+    const parts = formatter.formatToParts(date);
+    return {
+      day: parts.find((part) => part.type === "day")?.value ?? "",
+      month: parts.find((part) => part.type === "month")?.value ?? "",
+      year: parts.find((part) => part.type === "year")?.value ?? "",
+    };
+  };
+  const start = partsFor(new Date(startISO));
+  const last = partsFor(new Date(new Date(endISO).getTime() - 1));
+  if (start.month === last.month && start.year === last.year) {
+    return `${start.day}–${last.day} ${last.month}`;
   }
-  return `${start.getDate()} ${month(start)} – ${last.getDate()} ${month(last)}`;
+  return `${start.day} ${start.month} – ${last.day} ${last.month}`;
 }
 
 function LandingPage() {
