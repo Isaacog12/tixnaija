@@ -171,7 +171,7 @@ function OtpPage() {
   const allFilled = digits.every((d) => d !== "");
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <main className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-12">
         <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
           <span className="h-px w-10 bg-border" aria-hidden />
