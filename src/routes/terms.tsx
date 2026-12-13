@@ -38,13 +38,13 @@ const LAST_UPDATED = "October 22, 2026";
 
 function TermsPage() {
   return (
-    <div className="min-h-dvh flex flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col overflow-x-clip bg-background text-foreground">
       <SiteNav />
 
       <LegalHeader eyebrow="TixNaija / Legal" title="Terms of Service" updated={LAST_UPDATED} />
 
       {/* Body: sidebar + content */}
-      <div className="mx-auto max-w-6xl px-4 py-12 grid grid-cols-1 md:grid-cols-[220px_1fr] gap-12 flex-1 w-full">
+      <div className="mx-auto grid w-full max-w-6xl flex-1 grid-cols-1 gap-8 px-4 py-8 sm:px-6 md:grid-cols-[220px_minmax(0,1fr)] md:gap-12 md:py-12 lg:px-8">
         {/* Sticky sidebar TOC */}
         <aside className="hidden md:block">
           <div className="sticky top-24">
