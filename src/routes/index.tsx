@@ -174,7 +174,7 @@ function LandingPage() {
   const weekEvents = (week.data ?? []).slice(0, 4);
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
 
       {/* ── Hero: copy + the next event, side by side ─────────────────── */}
@@ -184,7 +184,7 @@ function LandingPage() {
           <div className="absolute -left-32 -top-40 h-[440px] w-[440px] rounded-full bg-primary/[0.10] blur-[120px] dark:bg-primary/[0.14]" />
           <div className="absolute -right-24 -top-24 h-[400px] w-[400px] rounded-full bg-accent/[0.12] blur-[130px] dark:bg-accent/[0.10]" />
         </div>
-        <div className="relative mx-auto grid w-full max-w-7xl gap-12 px-4 pb-14 pt-10 sm:px-6 md:pb-20 md:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-8">
+        <div className="relative mx-auto grid w-full max-w-7xl gap-8 px-4 pb-12 pt-8 sm:gap-10 sm:px-6 sm:pb-16 sm:pt-12 md:pb-20 md:pt-16 lg:grid-cols-[1.1fr_0.9fr] lg:items-center lg:gap-16 lg:px-8">
           <div className="min-w-0">
             <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
               <span className="h-px w-10 bg-border" aria-hidden />
@@ -209,7 +209,7 @@ function LandingPage() {
                 if (query.trim()) rememberSearch(query);
                 navigate({ to: "/browse", search: { q: query.trim() || undefined } });
               }}
-              className="mt-8 flex w-full max-w-xl flex-col gap-2 rounded-2xl border border-border/70 bg-card p-2 transition-colors duration-[var(--duration-fast)] focus-within:border-border sm:flex-row sm:items-center"
+              className="mt-7 flex w-full max-w-xl flex-col gap-2 rounded-2xl border border-border/70 bg-card p-2 transition-colors duration-[var(--duration-fast)] focus-within:border-border sm:flex-row sm:items-center"
             >
               <div className="flex flex-1 items-center gap-3 px-3">
                 <Search className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
