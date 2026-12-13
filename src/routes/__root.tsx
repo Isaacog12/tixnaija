@@ -439,16 +439,23 @@ function RootComponent() {
     };
     window.addEventListener("unhandledrejection", handleUnhandledRejection);
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((event, session) => {
       setIsAuthenticated(Boolean(session));
       // Do not open a public Realtime socket before Supabase has restored the
       // persisted session. Otherwise signed-in visitors briefly open a public
       // channel that is immediately removed and replaced by the private channel.
       setAuthInitialized(true);
 
+      // Supabase recommends keeping this callback synchronous. Defer the
+      // non-critical guest-message claim so it cannot hold the auth lock while
+      // Realtime and other auth listeners are being initialized.
       if (event === "SIGNED_IN" && session) {
-        const { error } = await supabase.rpc("claim_guest_messages");
-        if (error) console.error("Failed to claim guest messages:", error);
+        void Promise.resolve()
+          .then(() => supabase.rpc("claim_guest_messages"))
+          .then(({ error }) => {
+            if (error) console.error("Failed to claim guest messages:", error);
+          })
+          .catch((error) => console.error("Failed to claim guest messages:", error));
       }
 
       // Token refreshes do not change route access and should not reload loaders.
