@@ -457,21 +457,46 @@ function RootComponent() {
     };
   }, [isAuthenticated, queryClient]);
 
+  // Emergency hydration guard:
+  // The production HTML is being served, but some routes are producing a
+  // server/client text mismatch (React #418) on real browsers. Render the same
+  // deterministic shell on the server and on the browser's first pass, then
+  // mount route content after hydration. This keeps a route-level mismatch
+  // from blanking the entire document while we remove the underlying
+  // non-deterministic render paths.
+  if (!mounted) {
+    return (
+      <QueryClientProvider client={queryClient}>
+        <div
+          className="flex min-h-dvh items-center justify-center bg-background px-6"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex flex-col items-center gap-4 text-center">
+            <div className="h-10 w-10 animate-spin rounded-full border-2 border-primary/20 border-t-primary" />
+            <span className="font-display text-sm font-semibold tracking-[0.18em] text-foreground">
+              TIXNAIJA
+            </span>
+            <span className="text-xs text-muted-foreground">Loading your experience…</span>
+          </div>
+        </div>
+      </QueryClientProvider>
+    );
+  }
+
   return (
     <QueryClientProvider client={queryClient}>
-      <GlobalLoader />
       <AppErrorBoundary>
+        <GlobalLoader />
         <main id="main-content" tabIndex={-1} className="outline-none">
           <Outlet />
         </main>
-      </AppErrorBoundary>
-      <DynamicIsland />
-      <CookieBanner />
-      {mounted && (
+        <DynamicIsland />
+        <CookieBanner />
         <Suspense fallback={null}>
           <SupportChat />
         </Suspense>
-      )}
+      </AppErrorBoundary>
     </QueryClientProvider>
   );
 }
