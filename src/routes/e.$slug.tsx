@@ -1559,7 +1559,7 @@ function EventBody({
 
 function EventSkeleton() {
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-10">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-8 sm:px-6 md:pt-10 lg:px-8">
       <div className="grid gap-8 md:grid-cols-[1.4fr_1fr]">
         <div>
           <Skeleton className="aspect-[16/10] w-full rounded-2xl" />
