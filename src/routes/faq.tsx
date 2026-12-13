@@ -197,11 +197,11 @@ function FAQSection({ section }: { section: FAQSection }) {
 
 function FAQPage() {
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
       {/* Hero */}
       <section className="border-b border-border/60">
-        <div className="mx-auto w-full max-w-6xl px-4 pb-12 pt-6 sm:px-6 md:pb-16 lg:px-8">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-6 sm:px-6 sm:pb-14 md:pt-8 lg:px-8">
           <BackButton />
           <div className="mt-8 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
             <span className="h-px w-10 bg-border" aria-hidden />
