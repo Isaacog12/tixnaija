@@ -563,3 +563,129 @@
     opacity: 1;
   }
 }
+
+/* ══════════════════════════════════════════════════════════════════════════
+   RESPONSIVE PRODUCT POLISH — shared by public, buyer, organizer and admin
+   Keep page-specific layouts intact; this layer fixes common edge cases.
+   ══════════════════════════════════════════════════════════════════════════ */
+:where(main, [role="main"]) {
+  min-width: 0;
+  width: 100%;
+}
+
+:where(main, [role="main"]) :where(section, article, aside, header, footer) {
+  min-width: 0;
+}
+
+:where(main, [role="main"]) :where(img, video, canvas, svg) {
+  max-width: 100%;
+}
+
+:where(main, [role="main"]) :where(input, textarea, select) {
+  min-width: 0;
+  max-width: 100%;
+}
+
+:where(main, [role="main"]) :where(button, [role="button"], a) {
+  -webkit-tap-highlight-color: transparent;
+}
+
+:where(main, [role="main"]) :where(p, h1, h2, h3, h4, td, th, label) {
+  overflow-wrap: anywhere;
+}
+
+:where(main, [role="main"]) :where(.overflow-x-auto, [data-slot="table-container"]) {
+  max-width: 100%;
+  overscroll-behavior-inline: contain;
+  scrollbar-gutter: stable;
+}
+
+:where(main, [role="main"]) table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+:where(main, [role="main"]) thead {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+}
+
+:where(main, [role="main"]) :where(input, textarea, select) {
+  scroll-margin-top: 6rem;
+}
+
+:where(main, [role="main"]) :where(button, [role="button"]) {
+  touch-action: manipulation;
+}
+
+:where(main, [role="main"]) :where(.rounded-xl, .rounded-2xl, .rounded-3xl) {
+  background-clip: padding-box;
+}
+
+@media (max-width: 767px) {
+  :where(main, [role="main"]) {
+    padding-bottom: max(1.25rem, env(safe-area-inset-bottom));
+  }
+
+  :where(main, [role="main"]) :where(.overflow-x-auto, [data-slot="table-container"]) {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  :where(main, [role="main"]) table {
+    min-width: 36rem;
+  }
+
+  :where(main, [role="main"]) :where(input, textarea, select) {
+    font-size: 16px;
+  }
+
+  :where(main, [role="main"]) :where(.grid) {
+    min-width: 0;
+  }
+
+  :where(main, [role="main"]) :where(.flex) {
+    min-width: 0;
+  }
+
+  :where(main, [role="main"]) :where(.max-w-7xl, .max-w-6xl, .max-w-5xl, .max-w-4xl, .max-w-3xl) {
+    max-width: 100%;
+  }
+
+  :where(main, [role="main"]) :where(.sticky) {
+    scroll-margin-top: 4.5rem;
+  }
+
+  /* Prevent wide data panels from squeezing their contents into unreadable columns. */
+  :where(main, [role="main"]) :where(.overflow-hidden) > :where(.overflow-x-auto) {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 420px) {
+  :where(main, [role="main"]) :where(.text-3xl) {
+    font-size: clamp(1.55rem, 8vw, 1.875rem);
+    line-height: 1.15;
+  }
+
+  :where(main, [role="main"]) :where(.text-4xl) {
+    font-size: clamp(1.8rem, 9vw, 2.25rem);
+    line-height: 1.12;
+  }
+
+  :where(main, [role="main"]) :where(.gap-6) {
+    gap: 1rem;
+  }
+}
+
+@media (min-width: 768px) {
+  :where(main, [role="main"]) :where(.overflow-x-auto, [data-slot="table-container"]) {
+    scrollbar-width: thin;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(main, [role="main"]) :where(a, button, [role="button"]) {
+    scroll-behavior: auto;
+  }
+}
