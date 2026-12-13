@@ -147,12 +147,12 @@ function AboutPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
 
       {/* ── Editorial header ─────────────────────────────────────────── */}
       <section className="border-b border-border/60">
-        <div className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 md:pb-16 md:pt-16 lg:px-8">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 md:pt-16 lg:px-8">
           <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
             <span className="h-px w-10 bg-border" aria-hidden />
             TixNaija / Company
@@ -169,7 +169,7 @@ function AboutPage() {
         </div>
       </section>
 
-      <main className="mx-auto grid max-w-6xl grid-cols-1 gap-14 px-4 py-14 sm:px-6 md:py-20 lg:grid-cols-[1fr_420px] lg:gap-16 lg:px-8">
+      <main className="mx-auto grid w-full max-w-6xl grid-cols-1 gap-10 px-4 py-10 sm:px-6 md:gap-14 md:py-20 lg:grid-cols-[minmax(0,1fr)_420px] lg:gap-16 lg:px-8">
         <div className="min-w-0 space-y-14">
           {/* Ownership */}
           <section>
