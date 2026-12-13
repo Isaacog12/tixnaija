@@ -1199,7 +1199,7 @@ function EventBody({
   const isPastEvent = end < now || event.status === "completed";
 
   return (
-    <div className="mx-auto max-w-6xl px-4 pt-6 md:pt-10">
+    <div className="mx-auto w-full max-w-6xl px-4 pt-5 sm:px-6 md:pt-10 lg:px-8">
       {event.status === "cancelled" && (
         <div className="mb-8 rounded-xl border border-destructive/50 bg-destructive/10 p-4 text-destructive">
           <h2 className="font-semibold text-lg">Event Cancelled</h2>
