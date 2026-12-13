@@ -17,5 +17,5 @@ export function useRedirectIfAuthenticated(redirectUrl?: string) {
         console.error("Failed to check session:", err);
         toast.error(getAuthErrorMessage(err));
       });
-  }, [navigate]);
+  }, [navigate, redirectUrl]);
 }
