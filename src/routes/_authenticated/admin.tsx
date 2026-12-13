@@ -795,7 +795,7 @@ function AdminDashboard() {
       </div>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <section className="flex h-[600px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card">
+        <section className="flex h-[min(600px,70svh)] min-h-[360px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card">
           <div className="z-10 flex items-center justify-between gap-4 border-b border-border/60 p-5">
             <h2 className="font-display text-xl tracking-[-0.01em]">Recent users</h2>
             <div className="relative">
@@ -862,7 +862,7 @@ function AdminDashboard() {
           </div>
         </section>
 
-        <section className="flex h-[600px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card">
+        <section className="flex h-[min(600px,70svh)] min-h-[360px] flex-col overflow-hidden rounded-2xl border border-border/60 bg-card">
           <div className="z-10 flex items-center justify-between gap-4 border-b border-border/60 p-5">
             <h2 className="font-display text-xl tracking-[-0.01em]">Event moderation</h2>
             <div className="relative">
