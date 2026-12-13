@@ -224,7 +224,7 @@ function Dashboard() {
                     <article key={metric.label} className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
                       <div className="flex items-center justify-between gap-3">
                         <p className="text-sm font-medium text-muted-foreground">{metric.label}</p>
-                        <span className="rounded-xl bg-primary/8 p-2.5 text-primary"><metric.icon className="h-4 w-4" aria-hidden /></span>
+                        <span className="rounded-xl bg-primary/10 p-2.5 text-primary"><metric.icon className="h-4 w-4" aria-hidden /></span>
                       </div>
                       <p className="mt-4 break-words font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">{metric.value}</p>
                       <p className="mt-1 text-xs text-muted-foreground">{metric.hint}</p>
