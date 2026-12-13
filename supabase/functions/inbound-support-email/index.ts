@@ -16,6 +16,19 @@ import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 const MAX_BODY_CHARS = 3000;
 const MAX_SUBJECT_CHARS = 150;
 
+// Timing-safe comparison to prevent secret comparison side-channels
+function timingSafeEqual(left: string, right: string): boolean {
+  const leftBytes = new TextEncoder().encode(left);
+  const rightBytes = new TextEncoder().encode(right);
+  if (leftBytes.length !== rightBytes.length) return false;
+
+  let difference = 0;
+  for (let index = 0; index < leftBytes.length; index++) {
+    difference |= leftBytes[index] ^ rightBytes[index];
+  }
+  return difference === 0;
+}
+
 const supabaseUrl = Deno.env.get("SUPABASE_URL") ?? "";
 const serviceKey =
   Deno.env.get("APP_SECRET_KEY") ?? Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
@@ -65,7 +78,7 @@ Deno.serve(async (req: Request) => {
   }
 
   const presented = req.headers.get("x-inbound-secret") ?? "";
-  if (presented !== inboundSecret) {
+  if (!timingSafeEqual(presented, inboundSecret)) {
     return json({ error: "Unauthorized" }, 401);
   }
 
