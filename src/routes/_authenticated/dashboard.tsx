@@ -1,40 +1,24 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import {
+  AlertCircle,
+  ArrowRight,
+  BarChart2,
+  Bell,
   CalendarDays,
-  Copy,
+  Clock,
   MapPin,
   Plus,
   QrCode,
-  Ticket,
-  Zap,
-  Users,
-  BarChart2,
-  Clock,
-  XCircle,
-  ArrowRight,
-  FileEdit,
-  Shield,
-  Layout,
-  Sun,
-  Moon,
   Settings,
-  Mail,
-  Phone,
-  Search,
-  CheckCircle,
-  AlertCircle,
-  Bell,
+  Shield,
+  Ticket,
+  Users,
+  Zap,
 } from "lucide-react";
-import { toast } from "@/lib/toast";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { formatNaira, formatDate, formatDateShort } from "@/lib/currency";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { PromoCodesTab } from "@/components/promo-codes-tab";
-import { PromotersTab } from "@/components/promoters-tab";
-import { PayoutsTab } from "@/components/payouts-tab";
 
 export const Route = createFileRoute("/_authenticated/dashboard")({
   component: Dashboard,
