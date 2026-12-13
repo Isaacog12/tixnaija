@@ -261,6 +261,39 @@ const PRIVATE_APP_PATHS = [
  */
 const PUBLIC_REALTIME_TABLES = ["events", "ticket_types", "sponsored_banners"];
 
+// Subscribe only to tables that feed visible application data. Listening to the
+// entire public schema caused unrelated writes (logs, audit rows, email jobs)
+// to trigger network refetches across the whole app.
+const AUTHENTICATED_REALTIME_TABLES = [
+  "events",
+  "ticket_types",
+  "sponsored_banners",
+  "orders",
+  "order_items",
+  "tickets",
+  "messages",
+  "user_roles",
+  "profiles",
+  "organizer_applications",
+  "job_applications",
+  "support_cases",
+];
+
+const REALTIME_QUERY_KEYS_BY_TABLE: Record<string, string[]> = {
+  events: ["my-events", "admin-events", "admin-stats", "browse", "event", "home-this-week", "similar-events", "event-analytics"],
+  ticket_types: ["event", "event-analytics", "event-tickets", "my-events"],
+  sponsored_banners: ["home-banners"],
+  orders: ["my-tickets", "admin-stats", "event-analytics", "event-tickets", "my-events"],
+  order_items: ["my-tickets", "event-tickets", "my-events"],
+  tickets: ["my-tickets", "event-tickets", "event-analytics", "my-events"],
+  messages: ["messages", "unread-messages"],
+  user_roles: ["user-roles", "my-events", "admin-users"],
+  profiles: ["admin-users", "admin-stats", "my-events"],
+  organizer_applications: ["my-events", "admin-stats", "admin-users"],
+  job_applications: ["admin-stats"],
+  support_cases: ["admin-escalated-cases"],
+};
+
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
   head: ({ matches }) => {
     /**
@@ -362,18 +395,18 @@ function RootComponent() {
 
   const router = useRouter();
 
-  // Client-only widgets are gated on mount so SSR never renders them (avoids a
-  // hydration mismatch) and their chunks load after the page is interactive.
-  const [mounted, setMounted] = useState(false);
+  // Non-critical UI is kept off the initial render path.
+  const [supportChatReady, setSupportChatReady] = useState(false);
   const [isAuthenticated, setIsAuthenticated] = useState(false);
+  const [authInitialized, setAuthInitialized] = useState(false);
 
   useEffect(() => {
-    setMounted(true);
-
     const warmSupportChat = () => {
-      loadSupportChat().catch(() => {
-        // Non-critical: the chunk is fetched again on the next render attempt.
-      });
+      loadSupportChat()
+        .then(() => setSupportChatReady(true))
+        .catch(() => {
+          // Non-critical: the chunk can be fetched again if the widget is retried.
+        });
     };
     // Probed through a loosely-typed alias on purpose: `requestIdleCallback` is
     // declared non-optional in TS's DOM lib, so testing it directly on `window`
@@ -408,12 +441,20 @@ function RootComponent() {
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       setIsAuthenticated(Boolean(session));
+      // Do not open a public Realtime socket before Supabase has restored the
+      // persisted session. Otherwise signed-in visitors briefly open a public
+      // channel that is immediately removed and replaced by the private channel.
+      setAuthInitialized(true);
+
       if (event === "SIGNED_IN" && session) {
         const { error } = await supabase.rpc("claim_guest_messages");
         if (error) console.error("Failed to claim guest messages:", error);
       }
-      // Re-evaluate routes when auth state changes
-      router.invalidate();
+
+      // Token refreshes do not change route access and should not reload loaders.
+      if (["INITIAL_SESSION", "SIGNED_IN", "SIGNED_OUT", "USER_UPDATED"].includes(event)) {
+        router.invalidate();
+      }
     });
 
     return () => {
@@ -423,39 +464,44 @@ function RootComponent() {
   }, [router]);
 
   /**
-   * Realtime cache sync.
-   *
-   * Signed-in users keep the whole-schema subscription: organiser dashboards and
-   * the admin screens read orders, tickets, messages and audit logs, and those
-   * have to move live during a sale.
-   *
-   * Anonymous visitors are restricted to the tables the public pages read.
-   * Previously every socket received every write in the schema — orders,
-   * tickets, support messages, audit logs — only to invalidate a cache holding
-   * two or three public queries. Ticket availability on event pages still
-   * updates live, which is the part visitors actually notice.
+   * Realtime cache sync. Wait for the initial auth session before opening a
+   * socket, then subscribe only to tables used by the current audience.
+   * A table change invalidates only the query families that depend on it.
    */
   useEffect(() => {
-    const invalidateCache = () => {
-      queryClient.invalidateQueries();
-    };
+    if (!authInitialized) return;
 
-    const channel = supabase.channel(isAuthenticated ? "global-sync" : "public-sync");
+    const tables = isAuthenticated
+      ? AUTHENTICATED_REALTIME_TABLES
+      : PUBLIC_REALTIME_TABLES;
 
-    if (isAuthenticated) {
-      channel.on("postgres_changes", { event: "*", schema: "public" }, invalidateCache);
-    } else {
-      for (const table of PUBLIC_REALTIME_TABLES) {
-        channel.on("postgres_changes", { event: "*", schema: "public", table }, invalidateCache);
-      }
+    const channel = supabase.channel(isAuthenticated ? "authenticated-sync" : "public-sync");
+
+    for (const table of tables) {
+      channel.on(
+        "postgres_changes",
+        { event: "*", schema: "public", table },
+        () => {
+          const queryKeys = REALTIME_QUERY_KEYS_BY_TABLE[table] ?? [];
+          for (const queryKey of queryKeys) {
+            void queryClient.invalidateQueries({ queryKey: [queryKey] });
+          }
+        },
+      );
     }
 
-    channel.subscribe();
+    channel.subscribe((status, error) => {
+      // Supabase Realtime handles reconnection itself. Keep diagnostics out of
+      // production logs while making local connection failures observable.
+      if (import.meta.env.DEV && status !== "SUBSCRIBED") {
+        console.debug("[Supabase Realtime]", status, error);
+      }
+    });
 
     return () => {
-      supabase.removeChannel(channel);
+      void supabase.removeChannel(channel);
     };
-  }, [isAuthenticated, queryClient]);
+  }, [authInitialized, isAuthenticated, queryClient]);
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -466,9 +512,11 @@ function RootComponent() {
         </main>
         <DynamicIsland />
         <CookieBanner />
-        <Suspense fallback={null}>
-          <SupportChat />
-        </Suspense>
+        {supportChatReady && (
+          <Suspense fallback={null}>
+            <SupportChat />
+          </Suspense>
+        )}
       </AppErrorBoundary>
     </QueryClientProvider>
   );
