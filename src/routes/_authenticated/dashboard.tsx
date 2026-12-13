@@ -142,9 +142,9 @@ function Dashboard() {
   );
 
   return (
-    <main className="min-h-screen bg-muted/30">
-      <div className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
-        <header className="mb-8 flex flex-col gap-5 border-b border-border/70 pb-7 sm:flex-row sm:items-end sm:justify-between">
+    <main className="min-h-dvh overflow-x-clip bg-muted/30">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-8 lg:py-10">
+        <header className="mb-7 flex flex-col gap-4 border-b border-border/70 pb-6 sm:mb-8 sm:flex-row sm:items-end sm:justify-between">
           <div className="min-w-0">
             <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
               <span className="h-2 w-2 rounded-full bg-primary" />
