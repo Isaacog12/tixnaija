@@ -677,7 +677,7 @@ function EventDetailPage() {
   }
 
   return (
-    <div className="min-h-dvh pb-32 md:pb-0" style={data?.event?.theme_color ? { "--primary": data.event.theme_color } as React.CSSProperties : undefined}>
+    <div className="min-h-dvh overflow-x-clip bg-background pb-32 md:pb-0" style={data?.event?.theme_color ? { "--primary": data.event.theme_color } as React.CSSProperties : undefined}>
       <SiteNav />
 
       {isLoading ? (
