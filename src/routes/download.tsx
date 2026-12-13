@@ -63,7 +63,7 @@ function DownloadPage() {
   const [hasRead, setHasRead] = useState(false);
 
   return (
-    <div className="min-h-dvh bg-[#09090b] text-neutral-50 selection:bg-primary/30 font-sans overflow-hidden">
+    <div className="min-h-dvh overflow-x-clip bg-[#09090b] font-sans text-neutral-50 selection:bg-primary/30">
       {/* ── Background Ambience ── */}
       <div className="fixed inset-0 pointer-events-none z-0 flex items-start justify-center overflow-hidden">
         <div className="absolute -top-[20%] w-[1000px] h-[800px] bg-primary/10 rounded-[100%] blur-[120px] opacity-70 mix-blend-screen" />
