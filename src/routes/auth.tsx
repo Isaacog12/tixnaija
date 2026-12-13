@@ -33,7 +33,7 @@ function AuthPage() {
   };
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center bg-zinc-50/50 dark:bg-background p-4 sm:p-8 pt-safe pb-safe overflow-hidden font-sans">
+    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-hidden bg-zinc-50/50 px-4 py-6 pt-safe pb-safe font-sans dark:bg-background sm:px-6 sm:py-10">
       {/* Background Cinematic Glows */}
       <div className="pointer-events-none absolute left-1/4 top-1/4 w-[500px] h-[500px] bg-blue-500/10 dark:bg-white/5 rounded-full blur-[100px] dark:blur-[120px]" />
       <div className="pointer-events-none absolute right-1/4 bottom-1/4 w-[400px] h-[400px] bg-purple-500/10 dark:bg-primary/10 rounded-full blur-[80px] dark:blur-[100px]" />
@@ -43,7 +43,7 @@ function AuthPage() {
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-        className="relative w-full max-w-[460px] p-8 sm:p-10 shadow-[0_8px_40px_rgb(0,0,0,0.04)] dark:shadow-2xl rounded-[2.5rem] bg-white/60 dark:bg-white/[0.03] backdrop-blur-2xl border border-white dark:border-white/10"
+        className="relative w-full max-w-[460px] rounded-2xl border border-white bg-white/75 p-5 shadow-[0_8px_40px_rgb(0,0,0,0.04)] backdrop-blur-2xl dark:border-white/10 dark:bg-white/[0.04] dark:shadow-2xl sm:rounded-3xl sm:p-8 md:p-10"
       >
         <AnimatePresence mode="wait">
           {isSignUp ? (
