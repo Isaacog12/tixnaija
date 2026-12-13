@@ -177,12 +177,12 @@ function SectionHeading({
 
 function HowItWorksPage() {
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
 
       {/* ── Editorial header ─────────────────────────────────────────── */}
       <section className="border-b border-border/60">
-        <div className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 md:pb-16 md:pt-16 lg:px-8">
+        <div className="mx-auto w-full max-w-6xl px-4 pb-10 pt-8 sm:px-6 sm:pb-14 md:pt-16 lg:px-8">
           <div className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
             <span className="h-px w-10 bg-border" aria-hidden />
             Platform guide
