@@ -49,7 +49,7 @@ function ForgotPasswordPage() {
   }
 
   return (
-    <div className="relative flex min-h-dvh items-center justify-center px-4 py-10">
+    <div className="relative flex min-h-dvh w-full items-center justify-center overflow-x-clip px-4 py-8 sm:px-6 sm:py-10">
       <div className="pointer-events-none absolute inset-0 gradient-sunset opacity-10" />
       <div className="relative w-full max-w-md">
         <Link to="/" className="mb-6 flex items-baseline justify-center">
