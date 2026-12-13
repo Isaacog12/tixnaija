@@ -456,7 +456,7 @@ function BrowsePage() {
   const showRecents = searchFocused && !searchInput.trim() && recentItems.length > 0;
 
   return (
-    <div className="min-h-dvh bg-background selection:bg-primary/20">
+    <div className="min-h-dvh overflow-x-clip bg-background selection:bg-primary/20">
       <SiteNav />
 
       {/* ── Editorial header ─────────────────────────────────────────── */}
@@ -672,7 +672,7 @@ function BrowsePage() {
         </div>
       </div>
 
-      <main className="mx-auto max-w-7xl px-4 pb-24 pt-10 sm:px-6 md:pt-12 lg:px-8">
+      <main className="mx-auto w-full max-w-7xl px-4 pb-16 pt-7 sm:px-6 sm:pb-20 sm:pt-9 md:pt-12 lg:px-8">
         {/* Results heading */}
         <div className="mb-8 flex items-end justify-between gap-4 border-b border-border/50 pb-5">
           <div>
@@ -719,7 +719,7 @@ function BrowsePage() {
 
         {/* Error */}
         {query.error && (
-          <div className="mx-auto max-w-xl rounded-lg border border-destructive/25 bg-destructive/5 px-6 py-10 text-center">
+          <div className="mx-auto max-w-xl rounded-2xl border border-destructive/25 bg-destructive/5 px-6 py-10 text-center">
             <h3 className="font-display text-xl text-foreground">We couldn't load events.</h3>
             <p className="mt-2 text-sm text-muted-foreground">Please refresh the page or try again.</p>
           </div>
@@ -727,7 +727,7 @@ function BrowsePage() {
 
         {/* Empty */}
         {query.data && filteredEvents.length === 0 && (
-          <div className="mx-auto flex max-w-xl flex-col items-center rounded-lg border border-dashed border-border px-6 py-14 text-center">
+          <div className="mx-auto flex max-w-xl flex-col items-center rounded-2xl border border-dashed border-border px-6 py-14 text-center">
             <Search className="mb-5 h-7 w-7 text-muted-foreground/50" aria-hidden />
             <h3 className="font-display text-2xl text-foreground">{emptyHeading}</h3>
             <p className="mt-3 max-w-sm text-sm leading-relaxed text-muted-foreground">{emptyCopy}</p>
@@ -984,7 +984,7 @@ function BrowsePage() {
                 );
 
                 const cardClass = cn(
-                  "group relative block h-full overflow-hidden rounded-lg border border-border/60",
+                  "group relative block h-full overflow-hidden rounded-2xl border border-border/70 shadow-sm transition-all duration-300",
                   isSoldOut ? "bg-card/70" : "bg-card",
                   "transition-colors duration-[var(--duration-default)]",
                   !isCancelled && "hover:border-border",
