@@ -23,7 +23,8 @@ export const getRouter = () => {
     routeTree,
     context: { queryClient },
     scrollRestoration: true,
-    defaultPreloadStaleTime: 0,
+    // Reuse route preloads briefly instead of immediately treating them as stale.
+    defaultPreloadStaleTime: 30_000,
   });
 
 
