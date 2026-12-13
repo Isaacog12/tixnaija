@@ -86,7 +86,7 @@ ${historyText}`;
 
 export async function geminiTriage(
   redactedMessage: string,
-  context: string,
+  context: string | undefined,
   history: string[],
   opts: { apiKey?: string; model?: string; fetchImpl?: typeof fetch } = {},
 ): Promise<GeminiTriageResult | null> {
