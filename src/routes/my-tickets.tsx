@@ -96,11 +96,11 @@ function GuestTicketsPage() {
   }
 
   return (
-    <div className="min-h-dvh bg-background">
+    <div className="min-h-dvh overflow-x-clip bg-background">
       <SiteNav />
 
       <section className="border-b border-border/60">
-        <div className="mx-auto max-w-2xl px-4 pb-8 pt-6 sm:px-6 md:pb-10">
+        <div className="mx-auto w-full max-w-3xl px-4 pb-8 pt-6 sm:px-6 md:pb-12 md:pt-8">
           <BackButton />
           <div className="mt-6 flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.22em] text-muted-foreground">
             <span className="h-px w-10 bg-border" aria-hidden />
@@ -116,7 +116,7 @@ function GuestTicketsPage() {
         </div>
       </section>
 
-      <section className="mx-auto max-w-md px-4 py-10 sm:px-6">
+      <section className="mx-auto w-full max-w-md px-4 py-8 sm:px-6 sm:py-10">
         <form onSubmit={handleSubmit} className="space-y-5 rounded-lg border border-border/60 bg-card p-6">
           <div className="space-y-2">
             <Label
