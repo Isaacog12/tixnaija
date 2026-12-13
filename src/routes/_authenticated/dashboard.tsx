@@ -175,7 +175,7 @@ function Dashboard() {
                     Support portal
                   </Link>
                 </Button>
-              )))}
+              ))}
               {isAdmin && (
                 <>
                   <Button variant="outline" size="sm" className="text-sm py-2 px-4">
