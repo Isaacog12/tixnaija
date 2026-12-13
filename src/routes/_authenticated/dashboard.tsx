@@ -138,7 +138,7 @@ async function fetchMyEvents() {
 }
 
 function Dashboard() {
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ["my-events"],
     queryFn: fetchMyEvents,
   });
@@ -147,305 +147,235 @@ function Dashboard() {
   const isAdmin = data?.isAdmin ?? false;
   const isCustomerCare = data?.isCustomerCare ?? false;
   const latestApp = data?.latestApp ?? null;
+  const events = data?.events ?? [];
+  const statsByEvent = data?.statsByEvent ?? {};
+  const totalSold = Object.values(statsByEvent).reduce((sum, stats) => sum + stats.sold, 0);
+  const totalRevenue = Object.values(statsByEvent).reduce((sum, stats) => sum + stats.revenueKobo, 0);
+  const liveEvents = events.filter((event) => event.status === "published").length;
+  const upcomingEvents = events.filter(
+    (event) => new Date(event.start_datetime).getTime() >= Date.now() && event.status !== "cancelled",
+  );
 
   return (
-    <main className="min-h-screen bg-background py-12">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Header */}
-        <header className="border-b border-border/60 bg-card/50 backdrop-blur-sm mb-8">
-          <div className="flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 flex items-center justify-center">
-                <Zap className="h-5 w-5 text-primary" aria-hidden />
-              </div>
-              <div>
-                <h1 className="font-display text-xl font-bold tracking-tight text-foreground">
-                  Dashboard
-                </h1>
-                <p className="text-sm text-muted-foreground">
-                  Welcome back{data?.profile?.full_name ? `, ${data.profile.full_name}` : ""}
-                </p>
-              </div>
+    <main className="min-h-screen bg-muted/30">
+      <div className="mx-auto w-full max-w-[1440px] px-4 py-7 sm:px-6 lg:px-8 lg:py-10">
+        <header className="mb-8 flex flex-col gap-5 border-b border-border/70 pb-7 sm:flex-row sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <div className="mb-2 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.16em] text-muted-foreground">
+              <span className="h-2 w-2 rounded-full bg-primary" />
+              TixNaija workspace
             </div>
+            <h1 className="font-display text-3xl font-semibold tracking-tight text-foreground sm:text-4xl">
+              Welcome back{data?.profile?.full_name ? `, ${data.profile.full_name.split(" ")[0]}` : ""}
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
+              {isOrganizer
+                ? "Your events, ticket sales and event operations — all in one place."
+                : "Your space for discovering events, managing tickets and getting started with TixNaija."}
+            </p>
+          </div>
 
-            <div className="flex items-center gap-3">
-              {isCustomerCare || (isAdmin && (
-                <Button variant="outline" size="sm" className="text-sm py-2 px-4">
-                  <Link to="/support" className="hover:text-foreground">
-                    Support portal
-                  </Link>
-                </Button>
-              ))}
-              {isAdmin && (
-                <>
-                  <Button variant="outline" size="sm" className="text-sm py-2 px-4">
-                    <Link to="/admin" className="hover:text-foreground">
-                      Admin panel
-                    </Link>
-                  </Button>
-                  <Button variant="outline" size="sm" className="text-sm py-2 px-4">
-                    <Link to="/admin/organizer-applications" className="hover:text-foreground">
-                      Review apps
-                    </Link>
-                  </Button>
-                </>
-              )}
-              {isOrganizer && (
-                <Button size="sm" className="bg-primary px-4 py-2 text-sm font-medium">
-                  <Link to="/events/new" className="hover:bg-primary/90">
-                    <Plus className="mr-2 h-4 w-4 inline-block align-middle" />
-                    New event
-                  </Link>
-                </Button>
-              )}
-            </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {isAdmin && (
+              <Button asChild variant="outline" className="h-10 rounded-xl">
+                <Link to="/admin"><Shield className="mr-2 h-4 w-4" /> Admin workspace</Link>
+              </Button>
+            )}
+            {isCustomerCare && (
+              <Button asChild variant="outline" className="h-10 rounded-xl">
+                <Link to="/support">Support portal</Link>
+              </Button>
+            )}
+            <Button asChild variant="outline" className="h-10 rounded-xl">
+              <Link to="/browse">Explore events</Link>
+            </Button>
+            {isOrganizer && (
+              <Button asChild className="h-10 rounded-xl shadow-sm">
+                <Link to="/events/new"><Plus className="mr-2 h-4 w-4" /> Create event</Link>
+              </Button>
+            )}
           </div>
         </header>
 
-        {/* Content */}
-        <div className="grid gap-8 md:grid-cols-2 lg:grid-cols-3">
-          {/* Overview Card */}
-          <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-            <div className="p-6 md:p-8">
-              <h2 className="font-display text-lg font-semibold text-foreground mb-4">
-                Quick overview
-              </h2>
-              <p className="text-muted-foreground text-sm leading-relaxed">
-                Manage your events, track sales, and grow your organizer presence.
-              </p>
-
-              {/* Organizer status badge */}
-              {isOrganizer && latestApp && (
-                <div className="mb-6 rounded-xl p-5 bg-card/50 border border-border/40">
-                  <div className="flex items-start gap-3">
-                    <StatusBadgeSmall status={latestApp.status} />
-                    <div className="flex-1">
-                      <p className="font-medium text-foreground">
-                        {latestApp.status === "pending"
-                          ? "Application pending review"
-                          : latestApp.status === "rejected"
-                          ? "Application not approved"
-                          : "Application approved"}
-                      </p>
-                      <p className="text-xs text-muted-foreground">
-                        Submitted {formatDate(latestApp.created_at)}
-                      </p>
-                    </div>
-                  </div>
-                  {latestApp.status !== "approved" && (
-                    <Button variant="outline" size="sm" className="mt-3 w-full text-xs">
-                      <Link to="/account" className="hover:text-primary">
-                        Manage application
-                      </Link>
-                    </Button>
-                  )}
-                </div>
-              )}
-
-              {/* CTA Buttons */}
-              <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
-                {latestApp?.status !== "approved" && (
-                  <Button size="sm" className="bg-primary hover:bg-primary/90">
-                    <Link to="/account">Become an organizer</Link>
-                  </Button>
-                )}
-                <Button variant="outline" size="sm" className="border-border/50 hover:bg-secondary/60">
-                  <Link to="/browse">Explore events</Link>
-                </Button>
-              </div>
+        {isLoading && (
+          <div className="space-y-5" aria-label="Loading dashboard" aria-busy="true">
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, index) => (
+                <div key={index} className="h-32 animate-pulse rounded-2xl border border-border bg-card" />
+              ))}
             </div>
+            <div className="h-72 animate-pulse rounded-2xl border border-border bg-card" />
           </div>
+        )}
 
-          {/* Toolkit Grid */}
-          <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-            <div className="p-6 md:p-8">
-              <h2 className="font-display text-lg font-semibold text-foreground mb-6">Toolkit</h2>
-              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {[
-                  { icon: Ticket, title: "Ticket Tiers", desc: "Create Early Bird, VIP, and GA tiers with custom pricing." },
-                  { icon: BarChart2, title: "Live Analytics", desc: "Track sales, revenue, and capacity in real-time." },
-                  { icon: QrCode, title: "QR Scanning", desc: "Check in attendees instantly with our built-in scanner." },
-                  { icon: Users, title: "Comp Tickets", desc: "Issue free tickets to guests, press, or VIPs easily." },
-                ].map((f) => (
-                  <div
-                    key={f.title}
-                    className="rounded-xl border border-border/40 bg-secondary/20 p-4 hover:border-border transition-colors"
-                  >
-                    <div className="inline-grid h-10 w-10 place-items-center rounded-lg bg-secondary/30 text-foreground mb-3">
-                      <f.icon className="h-5 w-5" aria-hidden />
-                    </div>
-                    <h3 className="font-semibold text-foreground">{f.title}</h3>
-                    <p className="text-xs text-muted-foreground line-clamp-2">{f.desc}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Events Section (Organizer only) */}
-        {isOrganizer && (
-          <div className="rounded-2xl border border-border bg-card shadow-sm overflow-hidden">
-            <div className="p-6 md:p-8 border-b border-border/30">
-              <h2 className="font-display text-xl font-semibold text-foreground">
-                Your events
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                Events you've created and are currently selling tickets for.
-              </p>
-            </div>
-            <div className="p-6 md:p-8">
-              {data?.events.length === 0 && (
-                <div className="text-center py-12">
-                  <Ticket
-                    className="mb-4 h-12 w-12 text-muted-foreground/30 mx-auto"
-                    aria-hidden
-                  />
-                  <h3 className="font-display text-xl font-medium mb-3">
-                    Your stage is empty
-                  </h3>
-                  <p className="text-muted-foreground">
-                    Create your first event and start selling tickets.
+        {!isLoading && error && (
+          <section className="rounded-2xl border border-destructive/20 bg-card p-6 sm:p-8" role="alert">
+            <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <div className="rounded-xl bg-destructive/10 p-2.5 text-destructive"><AlertCircle className="h-5 w-5" /></div>
+                <div>
+                  <h2 className="font-semibold text-foreground">We couldn't load your dashboard</h2>
+                  <p className="mt-1 max-w-xl text-sm text-muted-foreground">
+                    Your account and tickets are safe. Check your connection and try loading your workspace again.
                   </p>
-                  <Button size="lg" className="bg-primary hover:bg-primary/90">
-                    <Link to="/events/new">
-                      <Plus className="mr-2 h-4 w-4 inline-block align-middle" />
-                      Create your first event
-                    </Link>
-                  </Button>
                 </div>
-              )}
-              {data?.events.map((ev) => {
-                const stats = data.statsByEvent[ev.id] ?? { sold: 0, revenueKobo: 0 };
-                const evDate = new Date(ev.start_datetime);
-                return (
-                  <article
-                    key={ev.id}
-                    className="group rounded-2xl border border-border/40 bg-card shadow-sm hover:border-primary/30 transition-colors mb-5"
-                  >
-                    <div className="overflow-hidden rounded-xl">
-                      {ev.cover_image_url ? (
-                        <img
-                          src={ev.cover_image_url}
-                          alt={ev.title}
-                          className="h-64 w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                        />
-                      ) : (
-                        <div
-                          className="h-64 w-full flex items-center justify-center bg-secondary/30"
-                        >
-                          <Ticket className="h-8 w-8 text-muted-foreground/40" aria-hidden />
-                        </div>
-                      )}
-                    </div>
-
-                    <div className="p-5">
-                      <div className="flex flex-wrap items-center gap-2 mb-3">
-                        {ev.event_series?.title && (
-                          <span className="text-xs font-medium uppercase tracking-widest text-primary/70">
-                            {ev.event_series.title}
-                          </span>
-                        )}
-                        <StatusBadgeSmall status={ev.status} />
-                      </div>
-
-                      <h3 className="font-display text-base font-medium line-clamp-2">
-                        <Link
-                          to="/events/$eventId/edit"
-                          params={{ eventId: ev.id }}
-                          className="hover:text-primary transition-colors"
-                        >
-                          {ev.title}
-                        </Link>
-                      </h3>
-
-                      <div className="flex flex-col sm:flex-row items-center gap-2 text-xs text-muted-foreground">
-                        <span>
-                          <MapPin className="mr-1 h-3 w-3 align-middle" aria-hidden />
-                          {ev.city}
-                        </span>
-                        <span>
-                          <CalendarDays className="mr-1 h-3 w-3 align-middle" aria-hidden />
-                          {formatDateShort(evDate)}
-                        </span>
-                        <span>
-                          <Clock className="mr-1 h-3 w-3 align-middle" aria-hidden />
-                          {evDate.toLocaleTimeString("en-NG", {
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </span>
-                      </div>
-
-                      <p className="mt-2 text-muted-foreground line-clamp-2">
-                        {stats.sold} tickets sold • {formatNaira(stats.revenueKobo)}
-                      </p>
-
-                      <div className="mt-4 pt-4 border-t border-border/30 flex flex-wrap gap-2">
-                        {ev.status === "published" && (
-                          <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs py-1 px-3"
-                          >
-                            <Link
-                              to="/events/$eventId/scan"
-                              params={{ eventId: ev.id }}
-                              className="hover:text-primary"
-                            >
-                              <QrCode className="mr-1 h-3 w-3 inline-block align-middle" />
-                              QR Scanner
-                            </Link>
-                          </Button>
-                        )}
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-xs py-1 px-3"
-                        >
-                          <Link
-                            to="/events/$eventId/attendees"
-                            params={{ eventId: ev.id }}
-                            className="hover:text-primary"
-                          >
-                            <Users className="mr-1 h-3 w-3 inline-block align-middle" />
-                            Attendees
-                          </Link>
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-xs py-1 px-3"
-                        >
-                          <Link
-                            to="/events/$eventId/analytics"
-                            params={{ eventId: ev.id }}
-                            className="hover:text-primary"
-                          >
-                            <BarChart2 className="mr-1 h-3 w-3 inline-block align-middle" />
-                            Analytics
-                          </Link>
-                        </Button>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          className="text-xs py-1 px-3"
-                        >
-                          <Link
-                            to="/events/$eventId/edit"
-                            params={{ eventId: ev.id }}
-                            className="hover:text-primary"
-                          >
-                            <FileEdit className="mr-1 h-3 w-3 inline-block align-middle" />
-                            Edit
-                          </Link>
-                        </Button>
-                      </div>
-                    </div>
-                  </article>
-                );
-              })}
+              </div>
+              <Button onClick={() => refetch()} className="rounded-xl">Try again</Button>
             </div>
+          </section>
+        )}
+
+        {!isLoading && !error && data && (
+          <div className="space-y-7">
+            {isOrganizer ? (
+              <>
+                <section aria-label="Organizer overview" className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+                  {[
+                    { label: "Total events", value: events.length.toLocaleString(), hint: "Events in your workspace", icon: CalendarDays },
+                    { label: "Live events", value: liveEvents.toLocaleString(), hint: "Currently published", icon: Zap },
+                    { label: "Tickets sold", value: totalSold.toLocaleString(), hint: "Across all your events", icon: Ticket },
+                    { label: "Gross sales", value: formatNaira(totalRevenue), hint: "From paid orders", icon: BarChart2 },
+                  ].map((metric) => (
+                    <article key={metric.label} className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm transition-shadow hover:shadow-md">
+                      <div className="flex items-center justify-between gap-3">
+                        <p className="text-sm font-medium text-muted-foreground">{metric.label}</p>
+                        <span className="rounded-xl bg-primary/8 p-2.5 text-primary"><metric.icon className="h-4 w-4" aria-hidden /></span>
+                      </div>
+                      <p className="mt-4 break-words font-display text-2xl font-semibold tracking-tight text-foreground tabular-nums sm:text-3xl">{metric.value}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">{metric.hint}</p>
+                    </article>
+                  ))}
+                </section>
+
+                <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
+                  <section className="min-w-0 overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
+                    <div className="flex flex-col gap-3 border-b border-border/70 px-5 py-5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
+                      <div>
+                        <h2 className="font-display text-lg font-semibold text-foreground">Your events</h2>
+                        <p className="mt-1 text-sm text-muted-foreground">Manage listings, attendees and ticket performance.</p>
+                      </div>
+                      <Button asChild variant="outline" size="sm" className="w-fit rounded-xl">
+                        <Link to="/events/new"><Plus className="mr-2 h-4 w-4" /> New event</Link>
+                      </Button>
+                    </div>
+
+                    {events.length === 0 ? (
+                      <div className="px-6 py-14 text-center">
+                        <div className="mx-auto mb-4 grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary"><Ticket className="h-6 w-6" /></div>
+                        <h3 className="font-semibold text-foreground">Your first event starts here</h3>
+                        <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted-foreground">Create an event, set up your ticket types and start welcoming attendees.</p>
+                        <Button asChild className="mt-5 rounded-xl"><Link to="/events/new"><Plus className="mr-2 h-4 w-4" /> Create your first event</Link></Button>
+                      </div>
+                    ) : (
+                      <div className="divide-y divide-border/70">
+                        {events.map((event) => {
+                          const stats = statsByEvent[event.id] ?? { sold: 0, revenueKobo: 0 };
+                          const eventDate = new Date(event.start_datetime);
+                          return (
+                            <article key={event.id} className="flex flex-col gap-4 px-5 py-5 transition-colors hover:bg-muted/30 sm:flex-row sm:items-center sm:px-6">
+                              <div className="h-24 w-full shrink-0 overflow-hidden rounded-xl bg-muted sm:w-32">
+                                {event.cover_image_url ? (
+                                  <img src={event.cover_image_url} alt="" loading="lazy" className="h-full w-full object-cover" />
+                                ) : (
+                                  <div className="grid h-full w-full place-items-center text-muted-foreground/50"><Ticket className="h-7 w-7" /></div>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="mb-2 flex flex-wrap items-center gap-2">
+                                  <StatusBadgeSmall status={event.status} />
+                                  {event.event_series?.title && <span className="text-xs text-muted-foreground">{event.event_series.title}</span>}
+                                </div>
+                                <h3 className="truncate font-semibold text-foreground">
+                                  <Link to="/events/$eventId/edit" params={{ eventId: event.id }} className="hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{event.title}</Link>
+                                </h3>
+                                <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+                                  <span className="inline-flex items-center gap-1"><MapPin className="h-3.5 w-3.5" />{event.city}</span>
+                                  <span className="inline-flex items-center gap-1"><CalendarDays className="h-3.5 w-3.5" />{formatDateShort(eventDate)}</span>
+                                  <span className="inline-flex items-center gap-1"><Clock className="h-3.5 w-3.5" />{eventDate.toLocaleTimeString("en-NG", { hour: "numeric", minute: "2-digit" })}</span>
+                                </div>
+                                <div className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-xs">
+                                  <span className="font-medium text-foreground">{stats.sold.toLocaleString()} tickets sold</span>
+                                  <span className="text-muted-foreground">{formatNaira(stats.revenueKobo)} gross sales</span>
+                                </div>
+                              </div>
+                              <div className="flex shrink-0 flex-wrap gap-2 sm:justify-end">
+                                {event.status === "published" && (
+                                  <Button asChild variant="outline" size="sm" className="rounded-lg"><Link to="/events/$eventId/scan" params={{ eventId: event.id }}><QrCode className="mr-1.5 h-3.5 w-3.5" /> Scan</Link></Button>
+                                )}
+                                <Button asChild variant="outline" size="sm" className="rounded-lg"><Link to="/events/$eventId/attendees" params={{ eventId: event.id }}><Users className="mr-1.5 h-3.5 w-3.5" /> Attendees</Link></Button>
+                                <Button asChild variant="ghost" size="sm" className="rounded-lg"><Link to="/events/$eventId/edit" params={{ eventId: event.id }}>Manage <ArrowRight className="ml-1.5 h-3.5 w-3.5" /></Link></Button>
+                              </div>
+                            </article>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </section>
+
+                  <aside className="space-y-5">
+                    <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+                      <h2 className="font-semibold text-foreground">Quick actions</h2>
+                      <p className="mt-1 text-sm text-muted-foreground">Common tasks, one click away.</p>
+                      <div className="mt-4 space-y-2">
+                        <Link to="/events/new" className="flex items-center justify-between rounded-xl border border-border/70 p-3 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-muted/40"><span className="flex items-center gap-3"><Plus className="h-4 w-4 text-primary" /> Create an event</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
+                        {upcomingEvents[0] && <Link to="/events/$eventId/attendees" params={{ eventId: upcomingEvents[0].id }} className="flex items-center justify-between rounded-xl border border-border/70 p-3 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-muted/40"><span className="flex items-center gap-3"><Users className="h-4 w-4 text-primary" /> View attendees</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>}
+                        <Link to="/account" className="flex items-center justify-between rounded-xl border border-border/70 p-3 text-sm font-medium transition-colors hover:border-primary/40 hover:bg-muted/40"><span className="flex items-center gap-3"><Settings className="h-4 w-4 text-primary" /> Account settings</span><ArrowRight className="h-4 w-4 text-muted-foreground" /></Link>
+                      </div>
+                    </section>
+
+                    <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+                      <div className="flex items-center gap-2"><Shield className="h-4 w-4 text-primary" /><h2 className="font-semibold text-foreground">Organizer status</h2></div>
+                      {latestApp ? (
+                        <>
+                          <div className="mt-4 flex items-center gap-2"><StatusBadgeSmall status={latestApp.status} /><span className="text-xs text-muted-foreground">Submitted {formatDate(latestApp.created_at)}</span></div>
+                          <p className="mt-3 text-sm leading-6 text-muted-foreground">{latestApp.status === "approved" ? "Your organizer application is approved. You can manage your events here." : latestApp.status === "pending" ? "Your application is being reviewed. We'll update your account when the review is complete." : "Your application needs attention. Review the feedback and update your details."}</p>
+                          {latestApp.status !== "approved" && <Button asChild variant="outline" size="sm" className="mt-4 w-full rounded-xl"><Link to="/account">Review application</Link></Button>}
+                        </>
+                      ) : (
+                        <p className="mt-3 text-sm leading-6 text-muted-foreground">Your organizer workspace is active. Keep your event details and payout information up to date.</p>
+                      )}
+                    </section>
+                  </aside>
+                </div>
+              </>
+            ) : (
+              <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1.35fr)_minmax(280px,0.65fr)]">
+                <section className="overflow-hidden rounded-2xl border border-border/80 bg-card shadow-sm">
+                  <div className="p-6 sm:p-8">
+                    <div className="mb-5 inline-flex items-center gap-2 rounded-full bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary"><Ticket className="h-3.5 w-3.5" /> Your TixNaija account</div>
+                    <h2 className="font-display text-2xl font-semibold tracking-tight text-foreground sm:text-3xl">Your next great experience is one ticket away.</h2>
+                    <p className="mt-3 max-w-xl text-sm leading-6 text-muted-foreground">Discover events around you, keep your tickets together and get ready for your next outing.</p>
+                    <div className="mt-6 flex flex-wrap gap-3">
+                      <Button asChild className="rounded-xl"><Link to="/browse">Explore events <ArrowRight className="ml-2 h-4 w-4" /></Link></Button>
+                      <Button asChild variant="outline" className="rounded-xl"><Link to="/tickets"><Ticket className="mr-2 h-4 w-4" /> My tickets</Link></Button>
+                    </div>
+                  </div>
+                  <div className="grid gap-3 border-t border-border/70 bg-muted/20 p-5 sm:grid-cols-2 sm:p-6">
+                    <Link to="/tickets" className="rounded-xl border border-border/70 bg-card p-4 transition-colors hover:border-primary/40"><Ticket className="mb-3 h-5 w-5 text-primary" /><span className="block font-medium text-foreground">Ticket wallet</span><span className="mt-1 block text-xs text-muted-foreground">View your purchases and event passes.</span></Link>
+                    <Link to="/notifications" className="rounded-xl border border-border/70 bg-card p-4 transition-colors hover:border-primary/40"><Bell className="mb-3 h-5 w-5 text-primary" /><span className="block font-medium text-foreground">Notifications</span><span className="mt-1 block text-xs text-muted-foreground">Stay up to date with your account.</span></Link>
+                  </div>
+                </section>
+
+                <aside className="space-y-5">
+                  <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+                    <h2 className="font-semibold text-foreground">Become an organizer</h2>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">Host your own event, create ticket types and manage attendees from one workspace.</p>
+                    {latestApp ? (
+                      <div className="mt-4 rounded-xl bg-muted/50 p-3">
+                        <div className="flex items-center gap-2"><StatusBadgeSmall status={latestApp.status} /><span className="text-xs text-muted-foreground">Application status</span></div>
+                        <p className="mt-2 text-xs leading-5 text-muted-foreground">{latestApp.status === "pending" ? "Your application is under review." : latestApp.status === "approved" ? "Your organizer access is approved." : "Your application was not approved. Check your account for details."}</p>
+                      </div>
+                    ) : null}
+                    <Button asChild className="mt-4 w-full rounded-xl"><Link to="/account">{latestApp ? "View organizer application" : "Get started"}</Link></Button>
+                  </section>
+                  <section className="rounded-2xl border border-border/80 bg-card p-5 shadow-sm">
+                    <h2 className="font-semibold text-foreground">Need a hand?</h2>
+                    <p className="mt-2 text-sm leading-6 text-muted-foreground">Get help with tickets, payments or your account.</p>
+                    <Button asChild variant="outline" className="mt-4 w-full rounded-xl"><Link to="/support">Contact support</Link></Button>
+                  </section>
+                </aside>
+              </div>
+            )}
           </div>
         )}
       </div>
