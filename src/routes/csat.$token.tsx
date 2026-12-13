@@ -82,7 +82,7 @@ function CsatPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6 text-sm text-muted-foreground">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-6 text-sm text-muted-foreground">
         Loading…
       </div>
     );
@@ -90,7 +90,7 @@ function CsatPage() {
 
   if (!detail) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-6">
         <Card className="w-full max-w-md border-border/60">
           <CardHeader>
             <CardTitle className="text-base">This link is not valid</CardTitle>
@@ -106,7 +106,7 @@ function CsatPage() {
 
   if (done || detail.already_rated) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background p-6">
+      <div className="flex min-h-dvh items-center justify-center bg-background p-6">
         <Card className="w-full max-w-md border-border/60 text-center">
           <CardHeader>
             <div className="mx-auto mb-2 flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/10 text-emerald-500">
@@ -124,7 +124,7 @@ function CsatPage() {
   }
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background p-6">
+    <div className="flex min-h-dvh items-center justify-center bg-background p-6">
       <Card className="w-full max-w-md border-border/60">
         <CardHeader>
           <div className="mb-1 flex items-center gap-2 text-[11px] font-medium text-emerald-500">
