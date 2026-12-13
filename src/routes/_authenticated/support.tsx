@@ -285,7 +285,7 @@ function SupportPortal() {
   const current = findItem(activeTab);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-dvh overflow-x-clip bg-background text-foreground">
       {/* Desktop Sidebar Navigation */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-border/60 bg-card/40 p-4 lg:flex">
         {/*
@@ -350,7 +350,7 @@ function SupportPortal() {
         </div>
       </aside>
 
-      <div className="flex min-h-screen flex-col lg:pl-64">
+      <div className="flex min-h-dvh min-w-0 flex-col overflow-x-clip lg:pl-64">
         {/* Top bar: where you are, one search, and the mobile menu. */}
         <header className="sticky top-0 z-20 flex items-center gap-3 border-b border-border/60 bg-background/85 px-4 py-3 backdrop-blur lg:px-8">
           <Sheet open={mobileMenuOpen} onOpenChange={setMobileMenuOpen}>
@@ -422,7 +422,7 @@ function SupportPortal() {
           )}
         </header>
 
-        <main className="mx-auto w-full max-w-6xl flex-1 p-4 md:p-8">
+        <main className="mx-auto w-full max-w-6xl min-w-0 flex-1 p-4 sm:p-6 md:p-8">
           {activeTab === "overview" && (
             <SupportOverviewTab onNavigateTab={(tab, param) => handleSelectTab(tab as TabKey, param)} />
           )}
